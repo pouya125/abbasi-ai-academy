@@ -26,6 +26,20 @@ app.use(cookieParser());
 app.use('/api/auth', rateLimit({ windowMs: 15 * 60 * 1000, limit: 15, standardHeaders: true, legacyHeaders: false }));
 const asyncRoute = fn => (req,res,next) => Promise.resolve(fn(req,res,next)).catch(next);
 const fail = (res, error, status=400) => res.status(status).json({ error });
+async function syncInstallments(studentId) {
+  const finance=await prisma.studentFinance.findUnique({where:{studentId},include:{installments:{orderBy:{sequence:'asc'}}}});
+  if(!finance)return;
+  const aggregate=await prisma.payment.aggregate({where:{studentId,status:'VERIFIED'},_sum:{amount:true}});
+  let remaining=aggregate._sum.amount||0n;
+  for(const installment of finance.installments){
+    const paid=remaining>=installment.amount;
+    if(paid)remaining-=installment.amount;
+    if((installment.status==='PAID')!==paid){
+      await prisma.installment.update({where:{id:installment.id},data:{status:paid?'PAID':'PENDING',paidAt:paid?new Date():null}});
+    }
+  }
+}
+
 const safeUser = u => ({ id:u.id, fullName:u.fullName, email:u.email, phone:u.phone, role:u.role, active:u.active });
 const idParam = z.object({ id:z.string().min(1) });
 const courseInput = z.object({ title:z.string().trim().min(2).max(120), description:z.string().max(2000).optional(), fee:z.coerce.number().int().min(0).max(100000000000).default(0) });
@@ -117,6 +131,7 @@ app.get('/api/payments',requireAuth,asyncRoute(async(req,res)=>{
 app.patch('/api/payments/:id/verify',requireAuth,requireRole('ADMIN'),asyncRoute(async(req,res)=>{
   const p=z.object({status:z.enum(['VERIFIED','REJECTED'])}).safeParse(req.body);if(!p.success)return fail(res,'وضعیت پرداخت نامعتبر است.');
   const payment=await prisma.payment.update({where:{id:req.params.id},data:{status:p.data.status,verifiedAt:p.data.status==='VERIFIED'?new Date():null}});
+  await syncInstallments(payment.studentId);
   await audit(req.user.id,'PAYMENT_REVIEW',payment.id,{status:p.data.status});res.json({payment:{...payment,amount:payment.amount.toString()}});
 }));
 
@@ -225,6 +240,7 @@ app.put('/api/students/:id/finance',requireAuth,requireRole('ADMIN'),asyncRoute(
     if(rows.length)await tx.installment.createMany({data:rows});
     return tx.studentFinance.findUnique({where:{id:item.id},include:{installments:{orderBy:{sequence:'asc'}}}});
   });
+  await syncInstallments(student.id);
   await audit(req.user.id,'STUDENT_FINANCE_SET',student.id,{grossFee:String(finance.grossFee),discountAmount:String(finance.discountAmount),installmentCount:finance.installmentCount});
   res.json({finance:{...finance,grossFee:String(finance.grossFee),discountAmount:String(finance.discountAmount),installments:finance.installments.map(x=>({...x,amount:String(x.amount)}))}});
 }));
