@@ -194,6 +194,7 @@ model Certificate {
   courseId    String?
   courseTitle String
   credential  String
+  template    String @default("AI_TOOLS")
   issuedAt    DateTime @default(now())
   status      CertificateStatus @default(ACTIVE)
   revokedAt   DateTime?
