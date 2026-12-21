@@ -166,6 +166,31 @@ app.patch('/api/announcements/:id/publish',requireAuth,requireRole('ADMIN'),asyn
   await audit(req.user.id,'ANNOUNCEMENT_PUBLISH',item.id,{published:item.published});res.json({announcement:item});
 }));
 
+// Manager-only reporting API. Dates are inclusive calendar days in UTC.
+app.get('/api/reports',requireAuth,requireRole('ADMIN'),asyncRoute(async(req,res)=>{
+  const query=z.object({from:z.string().regex(/^\\d{4}-\\d{2}-\\d{2}$/).optional(),to:z.string().regex(/^\\d{4}-\\d{2}-\\d{2}$/).optional()}).safeParse(req.query);
+  if(!query.success)return fail(res,'بازه تاریخ نامعتبر است.');
+  const today=new Date();const toText=query.data.to||today.toISOString().slice(0,10);
+  const fromText=query.data.from||new Date(Date.now()-29*86400000).toISOString().slice(0,10);
+  const from=new Date(fromText+'T00:00:00.000Z');const toStart=new Date(toText+'T00:00:00.000Z');
+  if(Number.isNaN(from.getTime())||Number.isNaN(toStart.getTime())||from.toISOString().slice(0,10)!==fromText||toStart.toISOString().slice(0,10)!==toText||toStart<from)return fail(res,'تاریخ شروع و پایان را بررسی کنید.');
+  if((toStart-from)/86400000>365)return fail(res,'حداکثر بازه گزارش ۳۶۶ روز است.');
+  const to=new Date(toStart.getTime()+86400000);
+  const [students,courses,attendance,payments,attendanceRows,paymentRows]=await Promise.all([
+    prisma.user.findMany({where:{role:'STUDENT'},select:{id:true,fullName:true,email:true,phone:true,active:true,createdAt:true,enrollments:{include:{course:{select:{title:true}}}}},orderBy:{createdAt:'desc'}}),
+    prisma.course.findMany({select:{id:true,title:true,active:true,fee:true},orderBy:{title:'asc'}}),
+    prisma.attendance.groupBy({by:['status'],where:{date:{gte:from,lt:to}},_count:{_all:true}}),
+    prisma.payment.groupBy({by:['status'],where:{createdAt:{gte:from,lt:to}},_count:{_all:true},_sum:{amount:true}}),
+    prisma.attendance.findMany({where:{date:{gte:from,lt:to}},include:{student:{select:{fullName:true,email:true}},class:{select:{title:true}}},orderBy:{date:'desc'}}),
+    prisma.payment.findMany({where:{createdAt:{gte:from,lt:to}},include:{student:{select:{fullName:true,email:true}}},orderBy:{createdAt:'desc'}})
+  ]);
+  const attendanceSummary={PRESENT:0,ABSENT:0,LATE:0};
+  for(const row of attendance)attendanceSummary[row.status]=row._count._all;
+  const paymentSummary={PENDING:{count:0,amount:'0'},VERIFIED:{count:0,amount:'0'},REJECTED:{count:0,amount:'0'}};
+  for(const row of payments)paymentSummary[row.status]={count:row._count._all,amount:String(row._sum.amount||0)};
+  res.json({period:{from:fromText,to:toText},totals:{students:students.length,activeStudents:students.filter(x=>x.active).length,inactiveStudents:students.filter(x=>!x.active).length,courses:courses.length,activeCourses:courses.filter(x=>x.active).length,attendance:attendanceSummary,payments:paymentSummary},students:students.map(x=>({...x,enrollments:x.enrollments.map(e=>e.course.title)})),courses:courses.map(x=>({...x,fee:String(x.fee)})),attendanceRows:attendanceRows.map(x=>({student:x.student.fullName,email:x.student.email,className:x.class.title,date:x.date,status:x.status,note:x.note||''})),paymentRows:paymentRows.map(x=>({student:x.student.fullName,email:x.student.email,amount:String(x.amount),description:x.description||'',reference:x.reference||'',status:x.status,createdAt:x.createdAt,verifiedAt:x.verifiedAt}))});
+}));
+
 app.get('/api/dashboard',requireAuth,requireRole('ADMIN'),asyncRoute(async(req,res)=>{
   const [students,courses,classes,pendingPayments]=await Promise.all([
     prisma.user.count({where:{role:'STUDENT',active:true}}),prisma.course.count({where:{active:true}}),
