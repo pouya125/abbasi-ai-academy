@@ -38,6 +38,7 @@ model Course {
   enrollments Enrollment[]
   classes     ClassSession[]
   assignments Assignment[]
+  announcements Announcement[]
 }
 
 model Enrollment {
@@ -121,4 +122,16 @@ model AuditLog {
   details   Json?
   createdAt DateTime @default(now())
   actor     User? @relation("Actor", fields: [actorId], references: [id], onDelete: SetNull)
+}
+
+
+model Announcement {
+  id          String   @id @default(cuid())
+  title       String
+  body        String
+  courseId    String?
+  course      Course?  @relation(fields: [courseId], references: [id], onDelete: SetNull)
+  published   Boolean  @default(true)
+  createdAt   DateTime @default(now())
+  updatedAt   DateTime @updatedAt
 }
