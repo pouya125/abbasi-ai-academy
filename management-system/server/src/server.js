@@ -5,6 +5,7 @@ const cors = require('cors');
 const cookieParser = require('cookie-parser');
 const rateLimit = require('express-rate-limit');
 const bcrypt = require('bcryptjs');
+const crypto = require('crypto');
 const { z } = require('zod');
 const prisma = require('./db');
 const { requireAuth, requireRole, setSessionCookie, audit } = require('./middleware');
@@ -160,6 +161,49 @@ app.patch('/api/submissions/:id/grade',requireAuth,requireRole('ADMIN'),asyncRou
   if(!p.success)return fail(res,'نمره باید بین صفر تا صد باشد.');
   const submission=await prisma.submission.update({where:{id:req.params.id},data:{grade:p.data.grade,feedback:p.data.feedback}});
   await audit(req.user.id,'SUBMISSION_GRADE',submission.id,{grade:p.data.grade});res.json({submission});
+}));
+
+// Professional certificates: controlled issuance, private student access and public authenticity check.
+const certificateSelect={id:true,serial:true,courseTitle:true,credential:true,issuedAt:true,status:true,revokedAt:true,revokedNote:true,student:{select:{fullName:true}},course:{select:{title:true}}};
+app.get('/api/certificates',requireAuth,asyncRoute(async(req,res)=>{
+  const where=req.user.role==='ADMIN'?{}:{studentId:req.user.id};
+  const certificates=await prisma.certificate.findMany({where,select:certificateSelect,orderBy:{issuedAt:'desc'}});
+  res.json({certificates});
+}));
+app.post('/api/certificates',requireAuth,requireRole('ADMIN'),asyncRoute(async(req,res)=>{
+  const p=z.object({studentId:z.string().min(1),courseId:z.string().min(1),credential:z.string().trim().min(10).max(1200)}).safeParse(req.body);
+  if(!p.success)return fail(res,'اطلاعات گواهینامه کامل یا معتبر نیست.');
+  const [student,course]=await Promise.all([
+    prisma.user.findFirst({where:{id:p.data.studentId,role:'STUDENT'},select:{id:true,fullName:true}}),
+    prisma.course.findUnique({where:{id:p.data.courseId},select:{id:true,title:true}})
+  ]);
+  if(!student||!course)return fail(res,'هنرجو یا دوره پیدا نشد.',404);
+  const year=new Intl.DateTimeFormat('en',{timeZone:'Asia/Tehran',year:'numeric'}).format(new Date());
+  let certificate;
+  for(let attempt=0;attempt<3;attempt++){
+    const serial='AIA-'+year+'-'+crypto.randomBytes(5).toString('hex').toUpperCase();
+    try{certificate=await prisma.certificate.create({data:{serial,studentId:student.id,courseId:course.id,courseTitle:course.title,credential:p.data.credential,issuerId:req.user.id},select:certificateSelect});break;}
+    catch(e){if(e.code!=='P2002'||attempt===2)throw e;}
+  }
+  await audit(req.user.id,'CERTIFICATE_ISSUE',certificate.id,{serial:certificate.serial,studentId:student.id,courseId:course.id});
+  res.status(201).json({certificate});
+}));
+app.patch('/api/certificates/:id/revoke',requireAuth,requireRole('ADMIN'),asyncRoute(async(req,res)=>{
+  const p=z.object({note:z.string().trim().min(5).max(500)}).safeParse(req.body);
+  if(!p.success)return fail(res,'دلیل ابطال باید حداقل ۵ نویسه باشد.');
+  const current=await prisma.certificate.findUnique({where:{id:req.params.id}});
+  if(!current)return fail(res,'گواهینامه پیدا نشد.',404);
+  if(current.status==='REVOKED')return fail(res,'این گواهینامه قبلاً باطل شده است.',409);
+  const certificate=await prisma.certificate.update({where:{id:current.id},data:{status:'REVOKED',revokedAt:new Date(),revokedNote:p.data.note},select:certificateSelect});
+  await audit(req.user.id,'CERTIFICATE_REVOKE',certificate.id,{serial:certificate.serial,note:p.data.note});
+  res.json({certificate});
+}));
+app.get('/api/certificates/verify/:serial',rateLimit({windowMs:15*60*1000,limit:30,standardHeaders:true,legacyHeaders:false}),asyncRoute(async(req,res)=>{
+  const serial=String(req.params.serial||'').trim().toUpperCase();
+  if(!/^AIA-\\d{4}-[A-F0-9]{10}$/.test(serial))return fail(res,'شماره گواهینامه معتبر نیست.',400);
+  const c=await prisma.certificate.findUnique({where:{serial},select:{serial:true,courseTitle:true,issuedAt:true,status:true,revokedAt:true,student:{select:{fullName:true}}}});
+  if(!c)return res.status(404).json({valid:false,message:'گواهینامه‌ای با این شماره پیدا نشد.'});
+  res.json({valid:c.status==='ACTIVE',serial:c.serial,studentName:c.student.fullName,courseTitle:c.courseTitle,issuedAt:c.issuedAt,status:c.status,revokedAt:c.revokedAt,message:c.status==='ACTIVE'?'گواهینامه معتبر و فعال است.':'این گواهینامه باطل شده است.'});
 }));
 
 // Announcements: admins publish academy-wide or course-specific notices.
