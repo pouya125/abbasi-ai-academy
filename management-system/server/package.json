@@ -27,7 +27,8 @@
     "express-rate-limit": "^8.1.0",
     "helmet": "^8.1.0",
     "zod": "^4.1.12",
-    "prisma": "^6.19.0"
+    "prisma": "^6.19.0",
+    "qrcode": "^1.5.4"
   },
   "devDependencies": {}
 }
