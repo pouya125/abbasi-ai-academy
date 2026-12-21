@@ -106,6 +106,34 @@ app.patch('/api/payments/:id/verify',requireAuth,requireRole('ADMIN'),asyncRoute
   const payment=await prisma.payment.update({where:{id:req.params.id},data:{status:p.data.status,verifiedAt:p.data.status==='VERIFIED'?new Date():null}});
   await audit(req.user.id,'PAYMENT_REVIEW',payment.id,{status:p.data.status});res.json({payment:{...payment,amount:payment.amount.toString()}});
 }));
+
+// Assignments: students can see only global or enrolled-course assignments.
+app.get('/api/assignments',requireAuth,asyncRoute(async(req,res)=>{
+  const where=req.user.role==='ADMIN'?{}:{OR:[{courseId:null},{course:{enrollments:{some:{userId:req.user.id}}}}]};
+  const assignments=await prisma.assignment.findMany({where,include:{course:{select:{id:true,title:true}},submissions:req.user.role==='ADMIN'?{include:{student:{select:{id:true,fullName:true,email:true}}}}:{where:{studentId:req.user.id}}},orderBy:{createdAt:'desc'}});
+  res.json({assignments});
+}));
+app.post('/api/assignments',requireAuth,requireRole('ADMIN'),asyncRoute(async(req,res)=>{
+  const p=z.object({title:z.string().trim().min(2).max(160),description:z.string().max(4000).optional(),dueAt:z.coerce.date().optional(),courseId:z.string().min(1).optional()}).safeParse(req.body);
+  if(!p.success)return fail(res,'اطلاعات تکلیف معتبر نیست.');
+  const item=await prisma.assignment.create({data:p.data,include:{course:{select:{id:true,title:true}}}});
+  await audit(req.user.id,'ASSIGNMENT_CREATE',item.id,null);res.status(201).json({assignment:item});
+}));
+app.post('/api/assignments/:id/submissions',requireAuth,requireRole('STUDENT'),asyncRoute(async(req,res)=>{
+  const p=z.object({content:z.string().trim().min(1).max(10000),fileUrl:z.string().url().optional()}).safeParse(req.body);
+  if(!p.success)return fail(res,'متن یا پیوند ارسالی معتبر نیست.');
+  const assignment=await prisma.assignment.findFirst({where:{id:req.params.id,OR:[{courseId:null},{course:{enrollments:{some:{userId:req.user.id}}}}]}});
+  if(!assignment)return fail(res,'تکلیف پیدا نشد یا به دوره شما تعلق ندارد.',404);
+  const submission=await prisma.submission.upsert({where:{assignmentId_studentId:{assignmentId:assignment.id,studentId:req.user.id}},create:{assignmentId:assignment.id,studentId:req.user.id,...p.data},update:{...p.data,submittedAt:new Date(),grade:null,feedback:null}});
+  await audit(req.user.id,'ASSIGNMENT_SUBMIT',submission.id,null);res.status(201).json({submission});
+}));
+app.patch('/api/submissions/:id/grade',requireAuth,requireRole('ADMIN'),asyncRoute(async(req,res)=>{
+  const p=z.object({grade:z.coerce.number().min(0).max(100),feedback:z.string().max(2000).optional()}).safeParse(req.body);
+  if(!p.success)return fail(res,'نمره باید بین صفر تا صد باشد.');
+  const submission=await prisma.submission.update({where:{id:req.params.id},data:{grade:p.data.grade,feedback:p.data.feedback}});
+  await audit(req.user.id,'SUBMISSION_GRADE',submission.id,{grade:p.data.grade});res.json({submission});
+}));
+
 app.get('/api/dashboard',requireAuth,requireRole('ADMIN'),asyncRoute(async(req,res)=>{
   const [students,courses,classes,pendingPayments]=await Promise.all([
     prisma.user.count({where:{role:'STUDENT',active:true}}),prisma.course.count({where:{active:true}}),
