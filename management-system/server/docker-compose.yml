@@ -26,6 +26,10 @@ services:
       SESSION_SECRET: ${SESSION_SECRET:?Set SESSION_SECRET in your shell}
       FRONTEND_ORIGIN: ${FRONTEND_ORIGIN:?Set FRONTEND_ORIGIN in your shell}
       COOKIE_SECURE: "true"
+      COOKIE_SAMESITE: "none"
+      ADMIN_NAME: ${ADMIN_NAME:?Set ADMIN_NAME in your shell}
+      ADMIN_EMAIL: ${ADMIN_EMAIL:?Set ADMIN_EMAIL in your shell}
+      ADMIN_PASSWORD: ${ADMIN_PASSWORD:?Set ADMIN_PASSWORD in your shell}
     ports:
       - "8080:8080"
 volumes:
