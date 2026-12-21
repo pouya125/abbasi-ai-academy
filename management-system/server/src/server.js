@@ -10,6 +10,7 @@ const prisma = require('./db');
 const { requireAuth, requireRole, setSessionCookie, audit } = require('./middleware');
 
 const app = express();
+app.set('trust proxy', 1);
 app.set('json replacer', (_key, value) => typeof value === 'bigint' ? value.toString() : value);
 const port = Number(process.env.PORT || 8080);
 if (!process.env.SESSION_SECRET || process.env.SESSION_SECRET.length < 32) throw new Error('SESSION_SECRET must contain at least 32 characters');
@@ -113,4 +114,23 @@ app.get('/api/dashboard',requireAuth,requireRole('ADMIN'),asyncRoute(async(req,r
   res.json({students,courses,classes,pendingPayments});
 }));
 app.use((err,req,res,next)=>{if(err.code==='P2002')return fail(res,'این مقدار قبلاً ثبت شده است.',409);if(err.code==='P2025')return fail(res,'رکورد موردنظر پیدا نشد.',404);console.error(err);res.status(500).json({error:'خطای داخلی سرور.'});});
-app.listen(port,()=>console.log('Academy API listening on '+port));
+async function bootstrap() {
+  const email = (process.env.ADMIN_EMAIL || '').trim().toLowerCase();
+  const password = process.env.ADMIN_PASSWORD || '';
+  const fullName = process.env.ADMIN_NAME || 'مدیر آکادمی';
+  if (!email || password.length < 14) throw new Error('ADMIN_EMAIL and a unique ADMIN_PASSWORD of at least 14 characters are required.');
+  const existing = await prisma.user.findUnique({ where: { email } });
+  if (!existing) {
+    const passwordHash = await bcrypt.hash(password, 12);
+    await prisma.user.create({ data: { fullName, email, passwordHash, role: 'ADMIN' } });
+  } else if (existing.role !== 'ADMIN') {
+    throw new Error('ADMIN_EMAIL already belongs to a non-admin account; refusing automatic role escalation.');
+  }
+  const defaults = ['ابزارهای هوش مصنوعی','مهندسی پرامپت حرفه‌ای','مهندسی ایجنت هوش مصنوعی','هوش مصنوعی برای کسب‌وکارها'];
+  for (const title of defaults) {
+    const found = await prisma.course.findFirst({ where: { title } });
+    if (!found) await prisma.course.create({ data: { title, fee: 0 } });
+  }
+}
+bootstrap().then(() => app.listen(port, () => console.log('Academy API listening on ' + port)))
+  .catch(error => { console.error('Startup bootstrap failed:', error); process.exit(1); });
