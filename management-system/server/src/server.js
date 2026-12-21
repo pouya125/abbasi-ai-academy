@@ -6,6 +6,7 @@ const cookieParser = require('cookie-parser');
 const rateLimit = require('express-rate-limit');
 const bcrypt = require('bcryptjs');
 const crypto = require('crypto');
+const QRCode = require('qrcode');
 const { z } = require('zod');
 const prisma = require('./db');
 const { requireAuth, requireRole, setSessionCookie, audit } = require('./middleware');
@@ -197,6 +198,16 @@ app.patch('/api/certificates/:id/revoke',requireAuth,requireRole('ADMIN'),asyncR
   const certificate=await prisma.certificate.update({where:{id:current.id},data:{status:'REVOKED',revokedAt:new Date(),revokedNote:p.data.note},select:certificateSelect});
   await audit(req.user.id,'CERTIFICATE_REVOKE',certificate.id,{serial:certificate.serial,note:p.data.note});
   res.json({certificate});
+}));
+app.get('/api/certificates/qr',rateLimit({windowMs:15*60*1000,limit:60,standardHeaders:true,legacyHeaders:false}),asyncRoute(async(req,res)=>{
+  const raw=String(req.query.data||'');
+  let target;
+  try{target=new URL(raw);}catch{return fail(res,'نشانی اعتبارسنجی نامعتبر است.');}
+  const allowed=allowedOrigins.some(origin=>{try{return new URL(origin).origin===target.origin;}catch{return false;}});
+  if(!allowed||!target.pathname.endsWith('/verify.html')||target.searchParams.get('serial')===null||target.searchParams.get('api')===null)return fail(res,'نشانی اعتبارسنجی مجاز نیست.',403);
+  const png=await QRCode.toBuffer(target.toString(),{type:'png',width:420,margin:2,errorCorrectionLevel:'H'});
+  res.set({'Content-Type':'image/png','Cache-Control':'public, max-age=3600','X-Content-Type-Options':'nosniff'});
+  res.send(png);
 }));
 app.get('/api/certificates/verify/:serial',rateLimit({windowMs:15*60*1000,limit:30,standardHeaders:true,legacyHeaders:false}),asyncRoute(async(req,res)=>{
   const serial=String(req.params.serial||'').trim().toUpperCase();
