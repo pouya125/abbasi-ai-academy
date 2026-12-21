@@ -10,7 +10,7 @@ function setSessionCookie(res, userId) {
   const value = payload + '.' + signature(payload);
   res.cookie('academy_session', Buffer.from(value).toString('base64url'), {
     httpOnly: true, secure: process.env.COOKIE_SECURE !== 'false',
-    sameSite: 'lax', path: '/', maxAge: 12 * 60 * 60 * 1000
+    sameSite: process.env.COOKIE_SAMESITE || 'none', path: '/', maxAge: 12 * 60 * 60 * 1000
   });
 }
 async function requireAuth(req, res, next) {
