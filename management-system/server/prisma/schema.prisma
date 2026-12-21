@@ -42,6 +42,8 @@ model User {
   submissions  Submission[]
   payments     Payment[]
   finance      StudentFinance?
+  studentCertificates Certificate[] @relation("CertificateStudent")
+  issuedCertificates Certificate[] @relation("CertificateIssuer")
   auditLogs    AuditLog[] @relation("Actor")
 }
 
@@ -56,6 +58,7 @@ model Course {
   classes     ClassSession[]
   assignments Assignment[]
   announcements Announcement[]
+  certificates Certificate[]
 }
 
 model Enrollment {
@@ -176,4 +179,28 @@ model Installment {
   paidAt    DateTime?
   finance   StudentFinance @relation(fields: [financeId], references: [id], onDelete: Cascade)
   @@unique([financeId, sequence])
+}
+
+
+enum CertificateStatus {
+  ACTIVE
+  REVOKED
+}
+
+model Certificate {
+  id          String @id @default(cuid())
+  serial      String @unique
+  studentId   String
+  courseId    String?
+  courseTitle String
+  credential  String
+  issuedAt    DateTime @default(now())
+  status      CertificateStatus @default(ACTIVE)
+  revokedAt   DateTime?
+  revokedNote String?
+  issuerId    String
+  student     User @relation("CertificateStudent", fields:[studentId], references:[id], onDelete:Restrict)
+  issuer      User @relation("CertificateIssuer", fields:[issuerId], references:[id], onDelete:Restrict)
+  course      Course? @relation(fields:[courseId], references:[id], onDelete:SetNull)
+  @@index([studentId, issuedAt])
 }
