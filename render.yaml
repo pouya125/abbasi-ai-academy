@@ -26,7 +26,7 @@ services:
       - key: ADMIN_EMAIL
         value: pooyaabbassi71@gmail.com
       - key: ADMIN_PASSWORD
-        sync: false
+        generateValue: true
       - key: FRONTEND_ORIGIN
         value: https://pouya125.github.io
       - key: COOKIE_SECURE
