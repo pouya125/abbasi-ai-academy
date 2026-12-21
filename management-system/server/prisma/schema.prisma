@@ -7,9 +7,20 @@ datasource db {
   url      = env("DATABASE_URL")
 }
 
-enum UserRole {\n  ADMIN\n  STUDENT\n}
-enum AttendanceStatus {\n  PRESENT\n  ABSENT\n  LATE\n}
-enum PaymentStatus {\n  PENDING\n  VERIFIED\n  REJECTED\n}
+enum UserRole {
+  ADMIN
+  STUDENT
+}
+enum AttendanceStatus {
+  PRESENT
+  ABSENT
+  LATE
+}
+enum PaymentStatus {
+  PENDING
+  VERIFIED
+  REJECTED
+}
 
 model User {
   id           String   @id @default(cuid())
