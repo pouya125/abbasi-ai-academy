@@ -165,14 +165,14 @@ app.patch('/api/submissions/:id/grade',requireAuth,requireRole('ADMIN'),asyncRou
 }));
 
 // Professional certificates: controlled issuance, private student access and public authenticity check.
-const certificateSelect={id:true,serial:true,courseTitle:true,credential:true,issuedAt:true,status:true,revokedAt:true,revokedNote:true,student:{select:{fullName:true}},course:{select:{title:true}}};
+const certificateSelect={id:true,serial:true,courseTitle:true,credential:true,template:true,issuedAt:true,status:true,revokedAt:true,revokedNote:true,student:{select:{fullName:true}},course:{select:{title:true}}};
 app.get('/api/certificates',requireAuth,asyncRoute(async(req,res)=>{
   const where=req.user.role==='ADMIN'?{}:{studentId:req.user.id};
   const certificates=await prisma.certificate.findMany({where,select:certificateSelect,orderBy:{issuedAt:'desc'}});
   res.json({certificates});
 }));
 app.post('/api/certificates',requireAuth,requireRole('ADMIN'),asyncRoute(async(req,res)=>{
-  const p=z.object({studentId:z.string().min(1),courseId:z.string().min(1),credential:z.string().trim().min(10).max(1200)}).safeParse(req.body);
+  const p=z.object({studentId:z.string().min(1),courseId:z.string().min(1),credential:z.string().trim().min(10).max(1200),template:z.enum(['AI_TOOLS','PROMPT_ENGINEERING','AI_AGENTS'])}).safeParse(req.body);
   if(!p.success)return fail(res,'اطلاعات گواهینامه کامل یا معتبر نیست.');
   const [student,course]=await Promise.all([
     prisma.user.findFirst({where:{id:p.data.studentId,role:'STUDENT'},select:{id:true,fullName:true}}),
@@ -183,10 +183,10 @@ app.post('/api/certificates',requireAuth,requireRole('ADMIN'),asyncRoute(async(r
   let certificate;
   for(let attempt=0;attempt<3;attempt++){
     const serial='AIA-'+year+'-'+crypto.randomBytes(5).toString('hex').toUpperCase();
-    try{certificate=await prisma.certificate.create({data:{serial,studentId:student.id,courseId:course.id,courseTitle:course.title,credential:p.data.credential,issuerId:req.user.id},select:certificateSelect});break;}
+    try{certificate=await prisma.certificate.create({data:{serial,studentId:student.id,courseId:course.id,courseTitle:course.title,credential:p.data.credential,template:p.data.template,issuerId:req.user.id},select:certificateSelect});break;}
     catch(e){if(e.code!=='P2002'||attempt===2)throw e;}
   }
-  await audit(req.user.id,'CERTIFICATE_ISSUE',certificate.id,{serial:certificate.serial,studentId:student.id,courseId:course.id});
+  await audit(req.user.id,'CERTIFICATE_ISSUE',certificate.id,{serial:certificate.serial,studentId:student.id,courseId:course.id,template:p.data.template});
   res.status(201).json({certificate});
 }));
 app.patch('/api/certificates/:id/revoke',requireAuth,requireRole('ADMIN'),asyncRoute(async(req,res)=>{
