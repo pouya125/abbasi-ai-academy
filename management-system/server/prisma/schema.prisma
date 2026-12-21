@@ -205,3 +205,10 @@ model Certificate {
   course      Course? @relation(fields:[courseId], references:[id], onDelete:SetNull)
   @@index([studentId, issuedAt])
 }
+
+
+// Durable one-time guard for the administrator password reset.
+model AdminPasswordReset {
+  id        String   @id @default("admin-password-reset-v1")
+  appliedAt DateTime @default(now())
+}
