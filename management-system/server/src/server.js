@@ -40,7 +40,7 @@ app.post('/api/auth/login', asyncRoute(async(req,res)=>{
   await audit(user.id,'AUTH_LOGIN','User',null);
   res.json({user:safeUser(user)});
 }));
-app.post('/api/auth/logout', (req,res)=>{res.clearCookie('academy_session',{httpOnly:true,secure:process.env.COOKIE_SECURE!=='false',sameSite:'lax',path:'/'});res.json({ok:true});});
+app.post('/api/auth/logout', (req,res)=>{res.clearCookie('academy_session',{httpOnly:true,secure:process.env.COOKIE_SECURE!=='false',sameSite:process.env.COOKIE_SAMESITE||'none',path:'/'});res.json({ok:true});});
 app.get('/api/auth/me',requireAuth,(req,res)=>res.json({user:safeUser(req.user)}));
 
 app.get('/api/students',requireAuth,requireRole('ADMIN'),asyncRoute(async(req,res)=>{
