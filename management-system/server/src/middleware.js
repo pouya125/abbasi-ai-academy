@@ -1,18 +1,16 @@
 const crypto = require('node:crypto');
 const prisma = require('./db');
 
-function sessionToken() {
-  return crypto.randomBytes(32).toString('hex');
-}
-function sign(value) {
-  return crypto.createHmac('sha256', process.env.SESSION_SECRET).update(value).digest('hex');
+function signature(payload) {
+  return crypto.createHmac('sha256', process.env.SESSION_SECRET).update(payload).digest('hex');
 }
 function setSessionCookie(res, userId) {
-  const token = sessionToken();
-  const signed = token + '.' + sign(token + ':' + userId);
-  res.cookie('academy_session', Buffer.from(userId + ':' + signed).toString('base64url'), {
+  const expiresAt = Date.now() + 12 * 60 * 60 * 1000;
+  const payload = userId + '.' + expiresAt;
+  const value = payload + '.' + signature(payload);
+  res.cookie('academy_session', Buffer.from(value).toString('base64url'), {
     httpOnly: true, secure: process.env.COOKIE_SECURE !== 'false',
-    sameSite: 'lax', path: '/', maxAge: 1000 * 60 * 60 * 12
+    sameSite: 'lax', path: '/', maxAge: 12 * 60 * 60 * 1000
   });
 }
 async function requireAuth(req, res, next) {
@@ -20,10 +18,15 @@ async function requireAuth(req, res, next) {
     const raw = req.cookies.academy_session;
     if (!raw) return res.status(401).json({ error: 'برای ادامه وارد حساب شوید.' });
     const decoded = Buffer.from(raw, 'base64url').toString();
-    const [userId, token, signature] = decoded.split(':');
-    if (!userId || !token || !signature) return res.status(401).json({ error: 'نشست نامعتبر است.' });
-    const expected = sign(token + ':' + userId);
-    if (signature.length !== expected.length || !crypto.timingSafeEqual(Buffer.from(signature), Buffer.from(expected))) return res.status(401).json({ error: 'نشست نامعتبر است.' });
+    const parts = decoded.split('.');
+    if (parts.length !== 3) return res.status(401).json({ error: 'نشست نامعتبر است.' });
+    const [userId, expiresAtText, suppliedSignature] = parts;
+    const payload = userId + '.' + expiresAtText;
+    const expected = signature(payload);
+    const supplied = Buffer.from(suppliedSignature);
+    const expectedBuffer = Buffer.from(expected);
+    if (supplied.length !== expectedBuffer.length || !crypto.timingSafeEqual(supplied, expectedBuffer)) return res.status(401).json({ error: 'نشست نامعتبر است.' });
+    if (!Number.isFinite(Number(expiresAtText)) || Number(expiresAtText) < Date.now()) return res.status(401).json({ error: 'نشست منقضی شده است.' });
     const user = await prisma.user.findUnique({ where: { id: userId } });
     if (!user || !user.active) return res.status(401).json({ error: 'حساب غیرفعال است.' });
     req.user = user;
