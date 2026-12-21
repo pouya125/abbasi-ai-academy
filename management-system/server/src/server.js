@@ -62,7 +62,7 @@ app.patch('/api/students/:id/status',requireAuth,requireRole('ADMIN'),asyncRoute
   await audit(req.user.id,'STUDENT_STATUS',student.id,{active:p.data.active});res.json({student:safeUser(student)});
 }));
 app.get('/api/courses',requireAuth,asyncRoute(async(req,res)=>{
-  const courses=await prisma.course.findMany({where:req.user.role==='ADMIN'?{}:{active:true},orderBy:{createdAt:'desc'}});
+  const courses=await prisma.course.findMany({where:req.user.role==='ADMIN'?{}:{active:true,enrollments:{some:{userId:req.user.id}}},orderBy:{createdAt:'desc'}});
   res.json({courses});
 }));
 app.post('/api/courses',requireAuth,requireRole('ADMIN'),asyncRoute(async(req,res)=>{
