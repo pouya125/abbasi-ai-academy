@@ -42,6 +42,19 @@ app.post('/api/auth/login', asyncRoute(async(req,res)=>{
 }));
 app.post('/api/auth/logout', (req,res)=>{res.clearCookie('academy_session',{httpOnly:true,secure:process.env.COOKIE_SECURE!=='false',sameSite:process.env.COOKIE_SAMESITE||'none',path:'/'});res.json({ok:true});});
 app.get('/api/auth/me',requireAuth,(req,res)=>res.json({user:safeUser(req.user)}));
+app.post('/api/auth/change-password',requireAuth,asyncRoute(async(req,res)=>{
+  const p=z.object({currentPassword:z.string().min(8).max(200),newPassword:z.string().min(12).max(200)}).safeParse(req.body);
+  if(!p.success)return fail(res,'رمز فعلی یا رمز جدید معتبر نیست؛ رمز جدید باید حداقل ۱۲ نویسه باشد.');
+  const user=await prisma.user.findUnique({where:{id:req.user.id}});
+  if(!user || !(await bcrypt.compare(p.data.currentPassword,user.passwordHash)))return fail(res,'رمز عبور فعلی صحیح نیست.',401);
+  if(p.data.currentPassword===p.data.newPassword)return fail(res,'رمز جدید باید با رمز فعلی متفاوت باشد.');
+  const passwordHash=await bcrypt.hash(p.data.newPassword,12);
+  await prisma.user.update({where:{id:user.id},data:{passwordHash}});
+  await audit(user.id,'AUTH_PASSWORD_CHANGE','User',null);
+  res.clearCookie('academy_session',{httpOnly:true,secure:process.env.COOKIE_SECURE!=='false',sameSite:process.env.COOKIE_SAMESITE||'none',path:'/'});
+  res.json({ok:true,message:'رمز عبور تغییر کرد؛ برای ادامه دوباره وارد شوید.'});
+}));
+
 
 app.get('/api/students',requireAuth,requireRole('ADMIN'),asyncRoute(async(req,res)=>{
   const rows=await prisma.user.findMany({where:{role:'STUDENT'},orderBy:{createdAt:'desc'},select:{id:true,fullName:true,email:true,phone:true,active:true,createdAt:true,enrollments:{include:{course:{select:{id:true,title:true,fee:true}}}}}});
