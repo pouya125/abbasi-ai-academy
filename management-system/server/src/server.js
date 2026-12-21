@@ -192,12 +192,50 @@ app.get('/api/reports',requireAuth,requireRole('ADMIN'),asyncRoute(async(req,res
 }));
 
  // Student-level academic and estimated financial statements (manager only).
+// Manager-managed student finance terms and installment schedule.
+app.put('/api/students/:id/finance',requireAuth,requireRole('ADMIN'),asyncRoute(async(req,res)=>{
+  const p=z.object({
+    grossFee:z.coerce.number().int().min(0).max(100000000000),
+    discountAmount:z.coerce.number().int().min(0).max(100000000000).default(0),
+    installmentCount:z.coerce.number().int().min(1).max(24).default(1),
+    firstDueDate:z.string().regex(/^\\d{4}-\\d{2}-\\d{2}$/),
+    notes:z.string().max(1000).optional()
+  }).safeParse(req.body);
+  if(!p.success)return fail(res,'شرایط مالی یا تاریخ اولین قسط معتبر نیست.');
+  if(p.data.discountAmount>p.data.grossFee)return fail(res,'تخفیف نمی‌تواند از مبلغ شهریه بیشتر باشد.');
+  const student=await prisma.user.findFirst({where:{id:req.params.id,role:'STUDENT'},select:{id:true}});
+  if(!student)return fail(res,'هنرجو پیدا نشد.',404);
+  const due=new Date(p.data.firstDueDate+'T00:00:00.000Z');
+  if(Number.isNaN(due.getTime())||due.toISOString().slice(0,10)!==p.data.firstDueDate)return fail(res,'تاریخ اولین قسط معتبر نیست.');
+  const existing=await prisma.studentFinance.findUnique({where:{studentId:student.id},include:{installments:true}});
+  if(existing?.installments.some(x=>x.status==='PAID'))return fail(res,'برای تغییر قرارداد، ابتدا وضعیت اقساط پرداخت‌شده باید توسط مدیر بررسی شود.');
+  const finance=await prisma.$transaction(async tx=>{
+    const item=await tx.studentFinance.upsert({
+      where:{studentId:student.id},
+      create:{studentId:student.id,grossFee:BigInt(p.data.grossFee),discountAmount:BigInt(p.data.discountAmount),installmentCount:p.data.installmentCount,notes:p.data.notes},
+      update:{grossFee:BigInt(p.data.grossFee),discountAmount:BigInt(p.data.discountAmount),installmentCount:p.data.installmentCount,notes:p.data.notes}
+    });
+    await tx.installment.deleteMany({where:{financeId:item.id}});
+    const net=BigInt(p.data.grossFee-p.data.discountAmount),count=BigInt(p.data.installmentCount);
+    const base=net/count,remainder=net%count;
+    const rows=Array.from({length:p.data.installmentCount},(_,i)=>({
+      financeId:item.id,sequence:i+1,amount:base+(BigInt(i)<remainder?1n:0n),
+      dueDate:new Date(due.getTime()+i*30*86400000)
+    }));
+    if(rows.length)await tx.installment.createMany({data:rows});
+    return tx.studentFinance.findUnique({where:{id:item.id},include:{installments:{orderBy:{sequence:'asc'}}}});
+  });
+  await audit(req.user.id,'STUDENT_FINANCE_SET',student.id,{grossFee:String(finance.grossFee),discountAmount:String(finance.discountAmount),installmentCount:finance.installmentCount});
+  res.json({finance:{...finance,grossFee:String(finance.grossFee),discountAmount:String(finance.discountAmount),installments:finance.installments.map(x=>({...x,amount:String(x.amount)}))}});
+}));
+
 app.get('/api/reports/students',requireAuth,requireRole('ADMIN'),asyncRoute(async(req,res)=>{
   const rows=await prisma.user.findMany({
     where:{role:'STUDENT'},
     select:{
       id:true,fullName:true,email:true,active:true,
       enrollments:{include:{course:{select:{id:true,title:true,fee:true}}}},
+      finance:{include:{installments:{orderBy:{sequence:'asc'}}}},
       attendance:{select:{status:true}},
       submissions:{select:{grade:true}}
     },
@@ -207,6 +245,10 @@ app.get('/api/reports/students',requireAuth,requireRole('ADMIN'),asyncRoute(asyn
   const paidByStudent=new Map(verified.map(x=>[x.studentId,Number(x._sum.amount||0)]));
   const report=rows.map(student=>{
     const courseFee=student.enrollments.reduce((sum,e)=>sum+Number(e.course.fee||0),0);
+    const finance=student.finance;
+    const grossFee=finance?Number(finance.grossFee):courseFee;
+    const discountAmount=finance?Number(finance.discountAmount):0;
+    const netFee=Math.max(0,grossFee-discountAmount);
     const paid=paidByStudent.get(student.id)||0;
     const attendance={PRESENT:0,ABSENT:0,LATE:0};
     for(const item of student.attendance) attendance[item.status]=(attendance[item.status]||0)+1;
@@ -215,13 +257,16 @@ app.get('/api/reports/students',requireAuth,requireRole('ADMIN'),asyncRoute(asyn
     return {
       id:student.id,fullName:student.fullName,email:student.email,active:student.active,
       courses:student.enrollments.map(e=>e.course.title),
-      courseFee: String(courseFee),verifiedPaid:String(paid),
-      estimatedBalance:String(Math.max(0,courseFee-paid)),
-      overpaid:String(Math.max(0,paid-courseFee)),
+      courseFee:String(grossFee),discountAmount:String(discountAmount),netFee:String(netFee),verifiedPaid:String(paid),
+      estimatedBalance:String(Math.max(0,netFee-paid)),
+      overpaid:String(Math.max(0,paid-netFee)),
+      installmentCount:finance?.installmentCount||0,
+      installments:finance?.installments.map(x=>({sequence:x.sequence,amount:String(x.amount),dueDate:x.dueDate,status:x.status,paidAt:x.paidAt}))||[],
+      financeNotes:finance?.notes||'',
       attendance,submissionCount:student.submissions.length,gradedCount:grades.length,averageGrade:avg
     };
   });
-  res.json({basis:'برآورد بر اساس شهریه فعلی دوره‌های ثبت‌نام‌شده منهای پرداخت‌های تأییدشده؛ قراردادها، تخفیف‌ها و اقساط خارج از سامانه لحاظ نشده‌اند.',students:report});
+  res.json({basis:'برای هنرجویان دارای قرارداد مالی، مبلغ توافق‌شده پس از کسر تخفیف منهای پرداخت‌های تأییدشده محاسبه شده است؛ برای سایر هنرجویان، مبنا مجموع شهریه فعلی دوره‌های ثبت‌نام‌شده است. پرداخت‌ها در سطح هنرجو محاسبه می‌شوند.',students:report});
 }));
 
 app.get('/api/dashboard',requireAuth,requireRole('ADMIN'),asyncRoute(async(req,res)=>{
