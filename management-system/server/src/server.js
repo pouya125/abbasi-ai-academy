@@ -191,6 +191,39 @@ app.get('/api/reports',requireAuth,requireRole('ADMIN'),asyncRoute(async(req,res
   res.json({period:{from:fromText,to:toText},totals:{students:students.length,activeStudents:students.filter(x=>x.active).length,inactiveStudents:students.filter(x=>!x.active).length,courses:courses.length,activeCourses:courses.filter(x=>x.active).length,attendance:attendanceSummary,payments:paymentSummary},students:students.map(x=>({...x,enrollments:x.enrollments.map(e=>e.course.title)})),courses:courses.map(x=>({...x,fee:String(x.fee)})),attendanceRows:attendanceRows.map(x=>({student:x.student.fullName,email:x.student.email,className:x.class.title,date:x.date,status:x.status,note:x.note||''})),paymentRows:paymentRows.map(x=>({student:x.student.fullName,email:x.student.email,amount:String(x.amount),description:x.description||'',reference:x.reference||'',status:x.status,createdAt:x.createdAt,verifiedAt:x.verifiedAt}))});
 }));
 
+ // Student-level academic and estimated financial statements (manager only).
+app.get('/api/reports/students',requireAuth,requireRole('ADMIN'),asyncRoute(async(req,res)=>{
+  const rows=await prisma.user.findMany({
+    where:{role:'STUDENT'},
+    select:{
+      id:true,fullName:true,email:true,active:true,
+      enrollments:{include:{course:{select:{id:true,title:true,fee:true}}}},
+      attendance:{select:{status:true}},
+      submissions:{select:{grade:true}}
+    },
+    orderBy:{fullName:'asc'}
+  });
+  const verified=await prisma.payment.groupBy({by:['studentId'],where:{status:'VERIFIED'},_sum:{amount:true}});
+  const paidByStudent=new Map(verified.map(x=>[x.studentId,Number(x._sum.amount||0)]));
+  const report=rows.map(student=>{
+    const courseFee=student.enrollments.reduce((sum,e)=>sum+Number(e.course.fee||0),0);
+    const paid=paidByStudent.get(student.id)||0;
+    const attendance={PRESENT:0,ABSENT:0,LATE:0};
+    for(const item of student.attendance) attendance[item.status]=(attendance[item.status]||0)+1;
+    const grades=student.submissions.map(x=>x.grade).filter(x=>x!==null&&x!==undefined);
+    const avg=grades.length?Math.round((grades.reduce((a,b)=>a+b,0)/grades.length)*10)/10:null;
+    return {
+      id:student.id,fullName:student.fullName,email:student.email,active:student.active,
+      courses:student.enrollments.map(e=>e.course.title),
+      courseFee: String(courseFee),verifiedPaid:String(paid),
+      estimatedBalance:String(Math.max(0,courseFee-paid)),
+      overpaid:String(Math.max(0,paid-courseFee)),
+      attendance,submissionCount:student.submissions.length,gradedCount:grades.length,averageGrade:avg
+    };
+  });
+  res.json({basis:'برآورد بر اساس شهریه فعلی دوره‌های ثبت‌نام‌شده منهای پرداخت‌های تأییدشده؛ قراردادها، تخفیف‌ها و اقساط خارج از سامانه لحاظ نشده‌اند.',students:report});
+}));
+
 app.get('/api/dashboard',requireAuth,requireRole('ADMIN'),asyncRoute(async(req,res)=>{
   const [students,courses,classes,pendingPayments]=await Promise.all([
     prisma.user.count({where:{role:'STUDENT',active:true}}),prisma.course.count({where:{active:true}}),
