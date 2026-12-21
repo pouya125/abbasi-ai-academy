@@ -359,6 +359,20 @@ async function bootstrap() {
     await prisma.user.create({ data: { fullName, email, passwordHash, role: 'ADMIN' } });
   } else if (existing.role !== 'ADMIN') {
     throw new Error('ADMIN_EMAIL already belongs to a non-admin account; refusing automatic role escalation.');
+  } else if (process.env.ADMIN_PASSWORD_RESET === 'true') {
+    // A reset is allowed once only. The database marker survives restarts and redeploys.
+    await prisma.$transaction(async (tx) => {
+      const markerId = 'admin-password-reset-v1';
+      const marker = await tx.adminPasswordReset.findUnique({ where: { id: markerId } });
+      if (!marker) {
+        const passwordHash = await bcrypt.hash(password, 12);
+        await tx.user.update({ where: { id: existing.id }, data: { passwordHash } });
+        await tx.adminPasswordReset.create({ data: { id: markerId } });
+        console.log('Administrator password reset applied once.');
+      } else {
+        console.log('Administrator password reset was already used; no password change made.');
+      }
+    });
   }
   const defaults = ['ابزارهای هوش مصنوعی','مهندسی پرامپت حرفه‌ای','مهندسی ایجنت هوش مصنوعی','هوش مصنوعی برای کسب‌وکارها'];
   for (const title of defaults) {
