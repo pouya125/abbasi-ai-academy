@@ -14,7 +14,7 @@
 
 لینک‌ها:
 - [وب‌سایت HostKB](https://hostkb.com/)
-- [ثبت‌نام](https://hostkb.com/register)
+- [ثبت‌نام](https://hostkb.com/auth/signup)
 - [راهنمای استقرار Node.js](https://hostkb.com/docs/deploy-nodejs)
 - [راهنمای استقرار از GitHub](https://hostkb.com/docs/deploy-github)
 - [راهنمای PostgreSQL](https://hostkb.com/docs/free-postgresql)
