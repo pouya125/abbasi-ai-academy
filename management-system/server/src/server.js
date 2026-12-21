@@ -200,7 +200,7 @@ app.patch('/api/certificates/:id/revoke',requireAuth,requireRole('ADMIN'),asyncR
 }));
 app.get('/api/certificates/verify/:serial',rateLimit({windowMs:15*60*1000,limit:30,standardHeaders:true,legacyHeaders:false}),asyncRoute(async(req,res)=>{
   const serial=String(req.params.serial||'').trim().toUpperCase();
-  if(!/^AIA-\\d{4}-[A-F0-9]{10}$/.test(serial))return fail(res,'شماره گواهینامه معتبر نیست.',400);
+  if(!/^AIA-\d{4}-[A-F0-9]{10}$/.test(serial))return fail(res,'شماره گواهینامه معتبر نیست.',400);
   const c=await prisma.certificate.findUnique({where:{serial},select:{serial:true,courseTitle:true,issuedAt:true,status:true,revokedAt:true,student:{select:{fullName:true}}}});
   if(!c)return res.status(404).json({valid:false,message:'گواهینامه‌ای با این شماره پیدا نشد.'});
   res.json({valid:c.status==='ACTIVE',serial:c.serial,studentName:c.student.fullName,courseTitle:c.courseTitle,issuedAt:c.issuedAt,status:c.status,revokedAt:c.revokedAt,message:c.status==='ACTIVE'?'گواهینامه معتبر و فعال است.':'این گواهینامه باطل شده است.'});
