@@ -30,10 +30,10 @@ async function syncInstallments(studentId) {
   const finance=await prisma.studentFinance.findUnique({where:{studentId},include:{installments:{orderBy:{sequence:'asc'}}}});
   if(!finance)return;
   const aggregate=await prisma.payment.aggregate({where:{studentId,status:'VERIFIED'},_sum:{amount:true}});
-  let remaining=aggregate._sum.amount||0n;
+  let remaining=aggregate._sum.amount||0n,blocked=false;
   for(const installment of finance.installments){
-    const paid=remaining>=installment.amount;
-    if(paid)remaining-=installment.amount;
+    const paid=!blocked&&remaining>=installment.amount;
+    if(paid)remaining-=installment.amount;else blocked=true;
     if((installment.status==='PAID')!==paid){
       await prisma.installment.update({where:{id:installment.id},data:{status:paid?'PAID':'PENDING',paidAt:paid?new Date():null}});
     }
