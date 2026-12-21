@@ -10,7 +10,9 @@
     "db:generate": "prisma generate",
     "db:migrate": "prisma migrate deploy",
     "db:dev": "prisma migrate dev",
-    "db:seed": "node prisma/seed.js"
+    "db:seed": "node prisma/seed.js",
+    "check": "node --check src/server.js && node --check src/middleware.js && node --check src/db.js && node --check prisma/seed.js",
+    "db:validate": "prisma validate"
   },
   "engines": {
     "node": ">=20"
