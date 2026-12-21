@@ -29,7 +29,7 @@ const fail = (res, error, status=400) => res.status(status).json({ error });
 const safeUser = u => ({ id:u.id, fullName:u.fullName, email:u.email, phone:u.phone, role:u.role, active:u.active });
 const idParam = z.object({ id:z.string().min(1) });
 const courseInput = z.object({ title:z.string().trim().min(2).max(120), description:z.string().max(2000).optional(), fee:z.coerce.number().int().min(0).max(100000000000).default(0) });
-app.get('/api/health', (req,res)=>res.json({status:'ok',service:'abbasi-academy-api'}));
+app.get('/api/health', asyncRoute(async (req,res)=>{ await prisma.$queryRaw`SELECT 1`; res.json({status:'ok',database:'connected',service:'abbasi-academy-api'}); }));
 
 app.post('/api/auth/login', asyncRoute(async(req,res)=>{
   const body=z.object({email:z.string().email(),password:z.string().min(8).max(200)}).safeParse(req.body);
