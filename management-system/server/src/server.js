@@ -168,7 +168,7 @@ app.patch('/api/announcements/:id/publish',requireAuth,requireRole('ADMIN'),asyn
 
 // Manager-only reporting API. Dates are inclusive calendar days in UTC.
 app.get('/api/reports',requireAuth,requireRole('ADMIN'),asyncRoute(async(req,res)=>{
-  const query=z.object({from:z.string().regex(/^\\d{4}-\\d{2}-\\d{2}$/).optional(),to:z.string().regex(/^\\d{4}-\\d{2}-\\d{2}$/).optional()}).safeParse(req.query);
+  const query=z.object({from:z.string().regex(/^\d{4}-\d{2}-\d{2}$/).optional(),to:z.string().regex(/^\d{4}-\d{2}-\d{2}$/).optional()}).safeParse(req.query);
   if(!query.success)return fail(res,'بازه تاریخ نامعتبر است.');
   const today=new Date();const toText=query.data.to||today.toISOString().slice(0,10);
   const fromText=query.data.from||new Date(Date.now()-29*86400000).toISOString().slice(0,10);
