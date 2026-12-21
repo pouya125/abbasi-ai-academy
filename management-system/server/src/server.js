@@ -1,0 +1,111 @@
+require('dotenv').config();
+const express = require('express');
+const helmet = require('helmet');
+const cors = require('cors');
+const cookieParser = require('cookie-parser');
+const rateLimit = require('express-rate-limit');
+const bcrypt = require('bcryptjs');
+const { z } = require('zod');
+const prisma = require('./db');
+const { requireAuth, requireRole, setSessionCookie, audit } = require('./middleware');
+
+const app = express();
+const port = Number(process.env.PORT || 8080);
+if (!process.env.SESSION_SECRET || process.env.SESSION_SECRET.length < 32) throw new Error('SESSION_SECRET must contain at least 32 characters');
+if (!process.env.DATABASE_URL) throw new Error('DATABASE_URL is required');
+app.use(helmet());
+app.use(cors({ origin: process.env.FRONTEND_ORIGIN, credentials: true }));
+app.use(express.json({ limit: '1mb' }));
+app.use(cookieParser());
+app.use('/api/auth', rateLimit({ windowMs: 15 * 60 * 1000, limit: 15, standardHeaders: true, legacyHeaders: false }));
+const asyncRoute = fn => (req,res,next) => Promise.resolve(fn(req,res,next)).catch(next);
+const fail = (res, error, status=400) => res.status(status).json({ error });
+const safeUser = u => ({ id:u.id, fullName:u.fullName, email:u.email, phone:u.phone, role:u.role, active:u.active });
+const idParam = z.object({ id:z.string().min(1) });
+const courseInput = z.object({ title:z.string().trim().min(2).max(120), description:z.string().max(2000).optional(), fee:z.coerce.number().int().min(0).max(100000000000).default(0) });
+app.get('/api/health', (req,res)=>res.json({status:'ok',service:'abbasi-academy-api'}));
+
+app.post('/api/auth/login', asyncRoute(async(req,res)=>{
+  const body=z.object({email:z.string().email(),password:z.string().min(8).max(200)}).safeParse(req.body);
+  if(!body.success) return fail(res,'ایمیل یا رمز عبور نامعتبر است.');
+  const user=await prisma.user.findUnique({where:{email:body.data.email.toLowerCase()}});
+  if(!user || !user.active || !(await bcrypt.compare(body.data.password,user.passwordHash))) return fail(res,'ایمیل یا رمز عبور صحیح نیست.',401);
+  setSessionCookie(res,user.id);
+  await audit(user.id,'AUTH_LOGIN','User',null);
+  res.json({user:safeUser(user)});
+}));
+app.post('/api/auth/logout', (req,res)=>{res.clearCookie('academy_session',{httpOnly:true,secure:process.env.COOKIE_SECURE!=='false',sameSite:'lax',path:'/'});res.json({ok:true});});
+app.get('/api/auth/me',requireAuth,(req,res)=>res.json({user:safeUser(req.user)}));
+
+app.get('/api/students',requireAuth,requireRole('ADMIN'),asyncRoute(async(req,res)=>{
+  const rows=await prisma.user.findMany({where:{role:'STUDENT'},orderBy:{createdAt:'desc'},select:{id:true,fullName:true,email:true,phone:true,active:true,createdAt:true,enrollments:{include:{course:{select:{id:true,title:true,fee:true}}}}}});
+  res.json({students:rows});
+}));
+app.post('/api/students',requireAuth,requireRole('ADMIN'),asyncRoute(async(req,res)=>{
+  const p=z.object({fullName:z.string().trim().min(2).max(120),email:z.string().email(),phone:z.string().max(30).optional(),password:z.string().min(10).max(200),courseId:z.string().optional()}).safeParse(req.body);
+  if(!p.success)return fail(res,'اطلاعات هنرجو معتبر نیست.');
+  const passwordHash=await bcrypt.hash(p.data.password,12);
+  const student=await prisma.user.create({data:{fullName:p.data.fullName,email:p.data.email.toLowerCase(),phone:p.data.phone,passwordHash,role:'STUDENT'}});
+  if(p.data.courseId) await prisma.enrollment.create({data:{userId:student.id,courseId:p.data.courseId}});
+  await audit(req.user.id,'STUDENT_CREATE',student.id,null);
+  res.status(201).json({student:safeUser(student)});
+}));
+app.patch('/api/students/:id/status',requireAuth,requireRole('ADMIN'),asyncRoute(async(req,res)=>{
+  const p=z.object({active:z.boolean()}).safeParse(req.body);if(!p.success)return fail(res,'وضعیت نامعتبر است.');
+  const student=await prisma.user.update({where:{id:req.params.id,role:'STUDENT'},data:{active:p.data.active}});
+  await audit(req.user.id,'STUDENT_STATUS',student.id,{active:p.data.active});res.json({student:safeUser(student)});
+}));
+app.get('/api/courses',requireAuth,asyncRoute(async(req,res)=>{
+  const courses=await prisma.course.findMany({where:req.user.role==='ADMIN'?{}:{active:true},orderBy:{createdAt:'desc'}});
+  res.json({courses});
+}));
+app.post('/api/courses',requireAuth,requireRole('ADMIN'),asyncRoute(async(req,res)=>{
+  const p=courseInput.safeParse(req.body);if(!p.success)return fail(res,'اطلاعات دوره معتبر نیست.');
+  const course=await prisma.course.create({data:{...p.data,fee:BigInt(p.data.fee)}});
+  await audit(req.user.id,'COURSE_CREATE',course.id,null);res.status(201).json({course:{...course,fee:course.fee.toString()}});
+}));
+app.get('/api/classes',requireAuth,asyncRoute(async(req,res)=>{
+  const where=req.user.role==='ADMIN'?{}:{course:{enrollments:{some:{userId:req.user.id}}}};
+  res.json({classes:await prisma.classSession.findMany({where,include:{course:{select:{title:true}}},orderBy:{createdAt:'desc'}})});
+}));
+app.post('/api/classes',requireAuth,requireRole('ADMIN'),asyncRoute(async(req,res)=>{
+  const p=z.object({title:z.string().min(2).max(120),weekday:z.string().min(2).max(20),startTime:z.string().min(4).max(20),endTime:z.string().max(20).optional(),courseId:z.string().optional(),meetingUrl:z.string().url().optional()}).safeParse(req.body);
+  if(!p.success)return fail(res,'اطلاعات کلاس معتبر نیست.');
+  const item=await prisma.classSession.create({data:p.data});await audit(req.user.id,'CLASS_CREATE',item.id,null);res.status(201).json({class:item});
+}));
+app.post('/api/attendance',requireAuth,requireRole('ADMIN'),asyncRoute(async(req,res)=>{
+  const p=z.object({studentId:z.string(),classId:z.string(),date:z.coerce.date(),status:z.enum(['PRESENT','ABSENT','LATE']),note:z.string().max(500).optional()}).safeParse(req.body);
+  if(!p.success)return fail(res,'اطلاعات حضور و غیاب معتبر نیست.');
+  const item=await prisma.attendance.upsert({where:{studentId_classId_date:{studentId:p.data.studentId,classId:p.data.classId,date:p.data.date}},create:p.data,update:{status:p.data.status,note:p.data.note}});
+  await audit(req.user.id,'ATTENDANCE_SET',item.id,{status:item.status});res.status(201).json({attendance:item});
+}));
+app.get('/api/attendance/me',requireAuth,asyncRoute(async(req,res)=>{
+  const where=req.user.role==='ADMIN'?{}:{studentId:req.user.id};
+  res.json({attendance:await prisma.attendance.findMany({where,include:{class:{select:{title:true}}},orderBy:{date:'desc'}})});
+}));
+app.post('/api/payments',requireAuth,asyncRoute(async(req,res)=>{
+  const p=z.object({studentId:z.string().optional(),amount:z.coerce.number().int().positive().max(100000000000),description:z.string().max(500).optional(),reference:z.string().max(120).optional()}).safeParse(req.body);
+  if(!p.success)return fail(res,'اطلاعات پرداخت معتبر نیست.');
+  const studentId=req.user.role==='ADMIN'?p.data.studentId:req.user.id;
+  if(!studentId)return fail(res,'هنرجو مشخص نشده است.');
+  const payment=await prisma.payment.create({data:{studentId,amount:BigInt(p.data.amount),description:p.data.description,reference:p.data.reference,status:'PENDING'}});
+  await audit(req.user.id,'PAYMENT_CREATE',payment.id,null);res.status(201).json({payment:{...payment,amount:payment.amount.toString()}});
+}));
+app.get('/api/payments',requireAuth,asyncRoute(async(req,res)=>{
+  const rows=await prisma.payment.findMany({where:req.user.role==='ADMIN'?{}:{studentId:req.user.id},include:{student:{select:{fullName:true}}},orderBy:{createdAt:'desc'}});
+  res.json({payments:rows.map(p=>({...p,amount:p.amount.toString()}))});
+}));
+app.patch('/api/payments/:id/verify',requireAuth,requireRole('ADMIN'),asyncRoute(async(req,res)=>{
+  const p=z.object({status:z.enum(['VERIFIED','REJECTED'])}).safeParse(req.body);if(!p.success)return fail(res,'وضعیت پرداخت نامعتبر است.');
+  const payment=await prisma.payment.update({where:{id:req.params.id},data:{status:p.data.status,verifiedAt:p.data.status==='VERIFIED'?new Date():null}});
+  await audit(req.user.id,'PAYMENT_REVIEW',payment.id,{status:p.data.status});res.json({payment:{...payment,amount:payment.amount.toString()}});
+}));
+app.get('/api/dashboard',requireAuth,requireRole('ADMIN'),asyncRoute(async(req,res)=>{
+  const [students,courses,classes,pendingPayments]=await Promise.all([
+    prisma.user.count({where:{role:'STUDENT',active:true}}),prisma.course.count({where:{active:true}}),
+    prisma.classSession.count(),prisma.payment.count({where:{status:'PENDING'}})
+  ]);
+  res.json({students,courses,classes,pendingPayments});
+}));
+app.use((err,req,res,next)=>{if(err.code==='P2002')return fail(res,'این مقدار قبلاً ثبت شده است.',409);if(err.code==='P2025')return fail(res,'رکورد موردنظر پیدا نشد.',404);console.error(err);res.status(500).json({error:'خطای داخلی سرور.'});});
+app.listen(port,()=>console.log('Academy API listening on '+port));
