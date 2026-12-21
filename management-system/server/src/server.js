@@ -134,6 +134,25 @@ app.patch('/api/submissions/:id/grade',requireAuth,requireRole('ADMIN'),asyncRou
   await audit(req.user.id,'SUBMISSION_GRADE',submission.id,{grade:p.data.grade});res.json({submission});
 }));
 
+// Announcements: admins publish academy-wide or course-specific notices.
+app.get('/api/announcements',requireAuth,asyncRoute(async(req,res)=>{
+  const where=req.user.role==='ADMIN'?{}:{published:true,OR:[{courseId:null},{course:{enrollments:{some:{userId:req.user.id}}}}]};
+  const announcements=await prisma.announcement.findMany({where,include:{course:{select:{id:true,title:true}}},orderBy:{createdAt:'desc'}});
+  res.json({announcements});
+}));
+app.post('/api/announcements',requireAuth,requireRole('ADMIN'),asyncRoute(async(req,res)=>{
+  const p=z.object({title:z.string().trim().min(2).max(160),body:z.string().trim().min(2).max(5000),courseId:z.string().min(1).optional(),published:z.boolean().default(true)}).safeParse(req.body);
+  if(!p.success)return fail(res,'اطلاعات اطلاعیه معتبر نیست.');
+  const item=await prisma.announcement.create({data:p.data,include:{course:{select:{id:true,title:true}}}});
+  await audit(req.user.id,'ANNOUNCEMENT_CREATE',item.id,{published:item.published});
+  res.status(201).json({announcement:item});
+}));
+app.patch('/api/announcements/:id/publish',requireAuth,requireRole('ADMIN'),asyncRoute(async(req,res)=>{
+  const p=z.object({published:z.boolean()}).safeParse(req.body);if(!p.success)return fail(res,'وضعیت انتشار معتبر نیست.');
+  const item=await prisma.announcement.update({where:{id:req.params.id},data:{published:p.data.published}});
+  await audit(req.user.id,'ANNOUNCEMENT_PUBLISH',item.id,{published:item.published});res.json({announcement:item});
+}));
+
 app.get('/api/dashboard',requireAuth,requireRole('ADMIN'),asyncRoute(async(req,res)=>{
   const [students,courses,classes,pendingPayments]=await Promise.all([
     prisma.user.count({where:{role:'STUDENT',active:true}}),prisma.course.count({where:{active:true}}),
