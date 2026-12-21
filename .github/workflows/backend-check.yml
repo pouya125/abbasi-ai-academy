@@ -1,0 +1,39 @@
+name: Validate academy backend
+
+on:
+  push:
+    branches: [main]
+    paths:
+      - "management-system/server/**"
+      - ".github/workflows/backend-check.yml"
+  pull_request:
+    paths:
+      - "management-system/server/**"
+      - ".github/workflows/backend-check.yml"
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  validate:
+    runs-on: ubuntu-latest
+    defaults:
+      run:
+        working-directory: management-system/server
+    env:
+      DATABASE_URL: postgresql://academy:academy@localhost:5432/academy?schema=public
+      SESSION_SECRET: ci-only-secret-value-that-is-long-enough-32
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+      - name: Setup Node.js
+        uses: actions/setup-node@v4
+        with:
+          node-version: 20
+      - name: Install dependencies
+        run: npm install
+      - name: Check JavaScript syntax
+        run: npm run check
+      - name: Validate Prisma schema
+        run: npx prisma validate
