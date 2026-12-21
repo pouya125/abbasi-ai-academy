@@ -19,8 +19,9 @@
 3. `FRONTEND_ORIGIN` را برابر دامنه رابط کاربری قرار دهید.
 4. در ترمینال این پوشه اجرا کنید:
    ```bash
-   export POSTGRES_PASSWORD='یک-رمز-قوی-و-منحصر-به-فرد'
-   export SESSION_SECRET='یک-کلید-تصادفی-حداقل-۳۲-نویسه'
+   cp .env.example .env
+   # فایل .env را با مقادیر واقعی و محرمانه تکمیل کنید:
+   # POSTGRES_PASSWORD، SESSION_SECRET، ADMIN_NAME، ADMIN_EMAIL، ADMIN_PASSWORD، FRONTEND_ORIGIN
    docker compose up --build -d
    ```
 5. مدیر اولیه را یک بار با Node.js 20+ و متغیرهای محیطی واقعی ایجاد کنید:
@@ -29,7 +30,11 @@
    npx prisma generate
    npm run db:seed
    ```
-   برای اجرای seed، متغیرهای `DATABASE_URL`، `ADMIN_EMAIL` و `ADMIN_PASSWORD` باید تنظیم باشند. رمز مدیر حداقل ۱۴ نویسه و یکتا باشد.
+   پس از بالا آمدن سرویس‌ها، مدیر اولیه را فقط یک بار با دستور زیر بسازید:
+   ```bash
+   docker compose run --rm api sh -c "npx prisma db push && npm run db:seed"
+   ```
+   مقادیر ADMIN_EMAIL و ADMIN_PASSWORD از فایل .env خوانده می‌شوند. رمز مدیر حداقل ۱۴ نویسه و یکتا باشد.
 
 ## مسیرهای API
 - `GET /api/health`
@@ -41,9 +46,9 @@
 - `GET/POST /api/payments`, `PATCH /api/payments/:id/verify`
 - `GET /api/dashboard`
 
-رابط وب باید درخواست‌ها را با `credentials: 'include'` ارسال کند. HTTPS برای کوکی امن الزامی است.
+رابط وب باید درخواست‌ها را با credentials: 'include' ارسال کند. مقدار FRONTEND_ORIGIN باید دقیقاً دامنه GitHub Pages رابط کاربری باشد (بدون اسلش انتهایی). برای اتصال بین دو دامنه، COOKIE_SECURE=true و COOKIE_SAMESITE=none و HTTPS در هر دو سمت لازم است. در صفحه ورود، نشانی پایه API را وارد کنید.
 
 ## نکات پیش از بهره‌برداری
 مخزن عمومی است؛ فایل واقعی `.env`، رمزها، شماره تماس و اطلاعات هنرجویان را commit نکنید. این نسخه از `prisma db push` برای ایجاد/همگام‌سازی ساختار اولیه دیتابیس استفاده می‌کند؛ برای استقرار پایدار باید migrationهای نسخه‌بندی‌شده، TLS، پشتیبان‌گیری و بازیابی، پایش و آزمون امنیتی تنظیم شوند.
 
-**وضعیت فعلی:** این commit بک‌اند را به رابط کاربری فعلی متصل یا روی اینترنت مستقر نمی‌کند. برای عملیاتی‌شدن، سرور Node.js و PostgreSQL واقعی باید تهیه و تنظیم شوند و رابط کاربری نیز به API متصل شود.
+**وضعیت استقرار:** رابط فارسی اکنون برای API احراز هویت‌شده آماده شده است؛ اما تا زمانی که API و PostgreSQL روی میزبان HTTPS مستقر و متغیرهای محرمانه تنظیم نشده‌اند، ورود و عملیات داده‌ای فعال نمی‌شوند. اجرای عملیاتی هنوز باید با آزمون واقعی بررسی شود.
