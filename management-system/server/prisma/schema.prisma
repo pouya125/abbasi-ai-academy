@@ -37,6 +37,7 @@ model Course {
   createdAt   DateTime @default(now())
   enrollments Enrollment[]
   classes     ClassSession[]
+  assignments Assignment[]
 }
 
 model Enrollment {
@@ -81,6 +82,7 @@ model Assignment {
   description String?
   dueAt       DateTime?
   courseId    String?
+  course      Course? @relation(fields: [courseId], references: [id], onDelete: SetNull)
   submissions Submission[]
   createdAt   DateTime @default(now())
 }
