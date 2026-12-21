@@ -22,6 +22,11 @@ enum PaymentStatus {
   REJECTED
 }
 
+enum InstallmentStatus {
+  PENDING
+  PAID
+}
+
 model User {
   id           String   @id @default(cuid())
   fullName     String
@@ -36,6 +41,7 @@ model User {
   attendance   Attendance[]
   submissions  Submission[]
   payments     Payment[]
+  finance      StudentFinance?
   auditLogs    AuditLog[] @relation("Actor")
 }
 
@@ -145,4 +151,29 @@ model Announcement {
   published   Boolean  @default(true)
   createdAt   DateTime @default(now())
   updatedAt   DateTime @updatedAt
+}
+
+
+model StudentFinance {
+  id               String @id @default(cuid())
+  studentId        String @unique
+  grossFee         BigInt
+  discountAmount   BigInt @default(0)
+  installmentCount Int @default(1)
+  notes            String?
+  updatedAt        DateTime @updatedAt
+  student          User @relation(fields: [studentId], references: [id], onDelete: Cascade)
+  installments    Installment[]
+}
+
+model Installment {
+  id        String @id @default(cuid())
+  financeId String
+  sequence  Int
+  amount    BigInt
+  dueDate   DateTime
+  status    InstallmentStatus @default(PENDING)
+  paidAt    DateTime?
+  finance   StudentFinance @relation(fields: [financeId], references: [id], onDelete: Cascade)
+  @@unique([financeId, sequence])
 }
