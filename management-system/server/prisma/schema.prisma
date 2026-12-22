@@ -35,6 +35,7 @@ model User {
   passwordHash String
   role         UserRole @default(STUDENT)
   active       Boolean  @default(true)
+  deletedAt    DateTime?
   createdAt    DateTime @default(now())
   updatedAt    DateTime @updatedAt
   enrollments  Enrollment[]
@@ -53,6 +54,7 @@ model Course {
   description String?
   fee         BigInt   @default(0)
   active      Boolean  @default(true)
+  deletedAt   DateTime?
   createdAt   DateTime @default(now())
   enrollments Enrollment[]
   classes     ClassSession[]
