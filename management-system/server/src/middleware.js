@@ -8,14 +8,18 @@ function setSessionCookie(res, userId) {
   const expiresAt = Date.now() + 12 * 60 * 60 * 1000;
   const payload = userId + '.' + expiresAt;
   const value = payload + '.' + signature(payload);
-  res.cookie('academy_session', Buffer.from(value).toString('base64url'), {
+  const token = Buffer.from(value).toString('base64url');
+  res.cookie('academy_session', token, {
     httpOnly: true, secure: process.env.COOKIE_SECURE !== 'false',
     sameSite: process.env.COOKIE_SAMESITE || 'none', path: '/', maxAge: 12 * 60 * 60 * 1000
   });
+  return token;
 }
 async function requireAuth(req, res, next) {
   try {
-    const raw = req.cookies.academy_session;
+    const authorization = req.get('authorization') || '';
+    const bearer = authorization.startsWith('Bearer ') ? authorization.slice(7).trim() : '';
+    const raw = bearer || req.cookies.academy_session;
     if (!raw) return res.status(401).json({ error: 'برای ادامه وارد حساب شوید.' });
     const decoded = Buffer.from(raw, 'base64url').toString();
     const parts = decoded.split('.');
