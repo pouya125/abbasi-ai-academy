@@ -63,7 +63,7 @@ app.post('/api/auth/login', asyncRoute(async(req,res)=>{
   const body=z.object({email:z.string().email(),password:z.string().min(8).max(200)}).safeParse(req.body);
   if(!body.success) return fail(res,'ایمیل یا رمز عبور نامعتبر است.');
   const user=await prisma.user.findUnique({where:{email:body.data.email.toLowerCase()}});
-  if(!user || !user.active || !(await bcrypt.compare(body.data.password,user.passwordHash))) return fail(res,'ایمیل یا رمز عبور صحیح نیست.',401);
+  if(!user || !user.active || user.deletedAt || !(await bcrypt.compare(body.data.password,user.passwordHash))) return fail(res,'ایمیل یا رمز عبور صحیح نیست.',401);
   const sessionToken=setSessionCookie(res,user.id);
   await audit(user.id,'AUTH_LOGIN','User',null);
   res.json({user:safeUser(user),sessionToken});
@@ -85,7 +85,8 @@ app.post('/api/auth/change-password',requireAuth,asyncRoute(async(req,res)=>{
 
 
 app.get('/api/students',requireAuth,requireRole('ADMIN'),asyncRoute(async(req,res)=>{
-  const rows=await prisma.user.findMany({where:{role:'STUDENT'},orderBy:{createdAt:'desc'},select:{id:true,fullName:true,email:true,phone:true,active:true,createdAt:true,enrollments:{include:{course:{select:{id:true,title:true,fee:true}}}}}});
+  const includeDeleted=req.query.includeDeleted==='true';
+  const rows=await prisma.user.findMany({where:{role:'STUDENT',deletedAt:includeDeleted?{not:null}:null},orderBy:{createdAt:'desc'},select:{id:true,fullName:true,email:true,phone:true,active:true,deletedAt:true,createdAt:true,enrollments:{include:{course:{select:{id:true,title:true,fee:true}}}}}});
   res.json({students:rows});
 }));
 app.post('/api/students',requireAuth,requireRole('ADMIN'),asyncRoute(async(req,res)=>{
@@ -97,13 +98,28 @@ app.post('/api/students',requireAuth,requireRole('ADMIN'),asyncRoute(async(req,r
   await audit(req.user.id,'STUDENT_CREATE',student.id,null);
   res.status(201).json({student:safeUser(student)});
 }));
+app.delete('/api/students/:id',requireAuth,requireRole('ADMIN'),asyncRoute(async(req,res)=>{
+  const student=await prisma.user.findFirst({where:{id:req.params.id,role:'STUDENT',deletedAt:null}});
+  if(!student)return fail(res,'هنرجوی فعال در فهرست پیدا نشد.',404);
+  const archived=await prisma.user.update({where:{id:student.id},data:{active:false,deletedAt:new Date()}});
+  await audit(req.user.id,'STUDENT_ARCHIVE',archived.id,{fullName:archived.fullName});
+  res.json({ok:true,student:safeUser(archived)});
+}));
+app.patch('/api/students/:id/restore',requireAuth,requireRole('ADMIN'),asyncRoute(async(req,res)=>{
+  const student=await prisma.user.findFirst({where:{id:req.params.id,role:'STUDENT',deletedAt:{not:null}}});
+  if(!student)return fail(res,'هنرجوی بایگانی‌شده پیدا نشد.',404);
+  const restored=await prisma.user.update({where:{id:student.id},data:{deletedAt:null,active:false}});
+  await audit(req.user.id,'STUDENT_RESTORE',restored.id,null);
+  res.json({ok:true,student:safeUser(restored)});
+}));
 app.patch('/api/students/:id/status',requireAuth,requireRole('ADMIN'),asyncRoute(async(req,res)=>{
   const p=z.object({active:z.boolean()}).safeParse(req.body);if(!p.success)return fail(res,'وضعیت نامعتبر است.');
   const student=await prisma.user.update({where:{id:req.params.id,role:'STUDENT'},data:{active:p.data.active}});
   await audit(req.user.id,'STUDENT_STATUS',student.id,{active:p.data.active});res.json({student:safeUser(student)});
 }));
 app.get('/api/courses',requireAuth,asyncRoute(async(req,res)=>{
-  const courses=await prisma.course.findMany({where:req.user.role==='ADMIN'?{}:{active:true,enrollments:{some:{userId:req.user.id}}},orderBy:{createdAt:'desc'}});
+  const includeDeleted=req.user.role==='ADMIN'&&req.query.includeDeleted==='true';
+  const courses=await prisma.course.findMany({where:req.user.role==='ADMIN'?{deletedAt:includeDeleted?{not:null}:null}:{active:true,deletedAt:null,enrollments:{some:{userId:req.user.id}}},orderBy:{createdAt:'desc'}});
   res.json({courses});
 }));
 app.post('/api/courses',requireAuth,requireRole('ADMIN'),asyncRoute(async(req,res)=>{
@@ -124,6 +140,21 @@ app.patch('/api/courses/:id/status',requireAuth,requireRole('ADMIN'),asyncRoute(
   const course=await prisma.course.update({where:{id:current.id},data:{active:p.data.active}});
   await audit(req.user.id,'COURSE_STATUS',course.id,{active:course.active});
   res.json({course:{...course,fee:course.fee.toString()}});
+}));
+
+app.delete('/api/courses/:id',requireAuth,requireRole('ADMIN'),asyncRoute(async(req,res)=>{
+  const current=await prisma.course.findFirst({where:{id:req.params.id,deletedAt:null}});
+  if(!current)return fail(res,'دوره در فهرست اصلی پیدا نشد.',404);
+  const archived=await prisma.course.update({where:{id:current.id},data:{active:false,deletedAt:new Date()}});
+  await audit(req.user.id,'COURSE_ARCHIVE',archived.id,{title:archived.title});
+  res.json({ok:true,course:{...archived,fee:String(archived.fee)}});
+}));
+app.patch('/api/courses/:id/restore',requireAuth,requireRole('ADMIN'),asyncRoute(async(req,res)=>{
+  const current=await prisma.course.findFirst({where:{id:req.params.id,deletedAt:{not:null}}});
+  if(!current)return fail(res,'دوره بایگانی‌شده پیدا نشد.',404);
+  const restored=await prisma.course.update({where:{id:current.id},data:{deletedAt:null,active:false}});
+  await audit(req.user.id,'COURSE_RESTORE',restored.id,null);
+  res.json({course:{...restored,fee:String(restored.fee)}});
 }));
 
 app.get('/api/classes',requireAuth,asyncRoute(async(req,res)=>{
