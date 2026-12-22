@@ -20,11 +20,11 @@ if (!process.env.DATABASE_URL) throw new Error('DATABASE_URL is required');
 app.use(helmet());
 const allowedOrigins = new Set([
   'https://pouya125.github.io',
-  ...(process.env.FRONTEND_ORIGIN || '').split(',').map(x => x.trim().replace(/\\/$/, '')).filter(Boolean)
+  ...(process.env.FRONTEND_ORIGIN || '').split(',').map(x => x.trim().replace(/\/$/, '')).filter(Boolean)
 ]);
 app.use(cors({
   origin: (origin, callback) => {
-    const normalizedOrigin = (origin || '').replace(/\\/$/, '');
+    const normalizedOrigin = (origin || '').replace(/\/$/, '');
     if (!origin || allowedOrigins.has(normalizedOrigin)) return callback(null, true);
     console.warn('Blocked CORS origin:', origin);
     return callback(null, false);
