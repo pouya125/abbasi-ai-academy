@@ -52,9 +52,9 @@ app.post('/api/auth/login', asyncRoute(async(req,res)=>{
   if(!body.success) return fail(res,'ایمیل یا رمز عبور نامعتبر است.');
   const user=await prisma.user.findUnique({where:{email:body.data.email.toLowerCase()}});
   if(!user || !user.active || !(await bcrypt.compare(body.data.password,user.passwordHash))) return fail(res,'ایمیل یا رمز عبور صحیح نیست.',401);
-  setSessionCookie(res,user.id);
+  const sessionToken=setSessionCookie(res,user.id);
   await audit(user.id,'AUTH_LOGIN','User',null);
-  res.json({user:safeUser(user)});
+  res.json({user:safeUser(user),sessionToken});
 }));
 app.post('/api/auth/logout', (req,res)=>{res.clearCookie('academy_session',{httpOnly:true,secure:process.env.COOKIE_SECURE!=='false',sameSite:process.env.COOKIE_SAMESITE||'none',path:'/'});res.json({ok:true});});
 app.get('/api/auth/me',requireAuth,(req,res)=>res.json({user:safeUser(req.user)}));
