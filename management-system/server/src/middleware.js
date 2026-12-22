@@ -32,7 +32,7 @@ async function requireAuth(req, res, next) {
     if (supplied.length !== expectedBuffer.length || !crypto.timingSafeEqual(supplied, expectedBuffer)) return res.status(401).json({ error: 'نشست نامعتبر است.' });
     if (!Number.isFinite(Number(expiresAtText)) || Number(expiresAtText) < Date.now()) return res.status(401).json({ error: 'نشست منقضی شده است.' });
     const user = await prisma.user.findUnique({ where: { id: userId } });
-    if (!user || !user.active) return res.status(401).json({ error: 'حساب غیرفعال است.' });
+    if (!user || !user.active || user.deletedAt) return res.status(401).json({ error: 'حساب غیرفعال است یا به بایگانی منتقل شده است.' });
     req.user = user;
     next();
   } catch { res.status(401).json({ error: 'احراز هویت انجام نشد.' }); }
