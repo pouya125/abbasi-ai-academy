@@ -114,7 +114,8 @@ app.patch('/api/students/:id/restore',requireAuth,requireRole('ADMIN'),asyncRout
 }));
 app.patch('/api/students/:id/status',requireAuth,requireRole('ADMIN'),asyncRoute(async(req,res)=>{
   const p=z.object({active:z.boolean()}).safeParse(req.body);if(!p.success)return fail(res,'وضعیت نامعتبر است.');
-  const student=await prisma.user.update({where:{id:req.params.id,role:'STUDENT'},data:{active:p.data.active}});
+  const current=await prisma.user.findFirst({where:{id:req.params.id,role:'STUDENT',deletedAt:null}});if(!current)return fail(res,'هنرجو پیدا نشد یا در بایگانی است.',404);
+  const student=await prisma.user.update({where:{id:current.id},data:{active:p.data.active}});
   await audit(req.user.id,'STUDENT_STATUS',student.id,{active:p.data.active});res.json({student:safeUser(student)});
 }));
 app.get('/api/courses',requireAuth,asyncRoute(async(req,res)=>{
@@ -129,14 +130,14 @@ app.post('/api/courses',requireAuth,requireRole('ADMIN'),asyncRoute(async(req,re
 }));
 app.put('/api/courses/:id',requireAuth,requireRole('ADMIN'),asyncRoute(async(req,res)=>{
   const p=courseInput.safeParse(req.body);if(!p.success)return fail(res,'اطلاعات دوره معتبر نیست.');
-  const current=await prisma.course.findUnique({where:{id:req.params.id}});if(!current)return fail(res,'دوره پیدا نشد.',404);
+  const current=await prisma.course.findFirst({where:{id:req.params.id,deletedAt:null}});if(!current)return fail(res,'دوره پیدا نشد یا در بایگانی است.',404);
   const course=await prisma.course.update({where:{id:current.id},data:{...p.data,fee:BigInt(p.data.fee)}});
   await audit(req.user.id,'COURSE_UPDATE',course.id,{title:course.title,fee:String(course.fee)});
   res.json({course:{...course,fee:course.fee.toString()}});
 }));
 app.patch('/api/courses/:id/status',requireAuth,requireRole('ADMIN'),asyncRoute(async(req,res)=>{
   const p=z.object({active:z.boolean()}).safeParse(req.body);if(!p.success)return fail(res,'وضعیت دوره معتبر نیست.');
-  const current=await prisma.course.findUnique({where:{id:req.params.id}});if(!current)return fail(res,'دوره پیدا نشد.',404);
+  const current=await prisma.course.findFirst({where:{id:req.params.id,deletedAt:null}});if(!current)return fail(res,'دوره پیدا نشد یا در بایگانی است.',404);
   const course=await prisma.course.update({where:{id:current.id},data:{active:p.data.active}});
   await audit(req.user.id,'COURSE_STATUS',course.id,{active:course.active});
   res.json({course:{...course,fee:course.fee.toString()}});
