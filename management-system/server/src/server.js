@@ -99,6 +99,21 @@ app.post('/api/courses',requireAuth,requireRole('ADMIN'),asyncRoute(async(req,re
   const course=await prisma.course.create({data:{...p.data,fee:BigInt(p.data.fee)}});
   await audit(req.user.id,'COURSE_CREATE',course.id,null);res.status(201).json({course:{...course,fee:course.fee.toString()}});
 }));
+app.put('/api/courses/:id',requireAuth,requireRole('ADMIN'),asyncRoute(async(req,res)=>{
+  const p=courseInput.safeParse(req.body);if(!p.success)return fail(res,'اطلاعات دوره معتبر نیست.');
+  const current=await prisma.course.findUnique({where:{id:req.params.id}});if(!current)return fail(res,'دوره پیدا نشد.',404);
+  const course=await prisma.course.update({where:{id:current.id},data:{...p.data,fee:BigInt(p.data.fee)}});
+  await audit(req.user.id,'COURSE_UPDATE',course.id,{title:course.title,fee:String(course.fee)});
+  res.json({course:{...course,fee:course.fee.toString()}});
+}));
+app.patch('/api/courses/:id/status',requireAuth,requireRole('ADMIN'),asyncRoute(async(req,res)=>{
+  const p=z.object({active:z.boolean()}).safeParse(req.body);if(!p.success)return fail(res,'وضعیت دوره معتبر نیست.');
+  const current=await prisma.course.findUnique({where:{id:req.params.id}});if(!current)return fail(res,'دوره پیدا نشد.',404);
+  const course=await prisma.course.update({where:{id:current.id},data:{active:p.data.active}});
+  await audit(req.user.id,'COURSE_STATUS',course.id,{active:course.active});
+  res.json({course:{...course,fee:course.fee.toString()}});
+}));
+
 app.get('/api/classes',requireAuth,asyncRoute(async(req,res)=>{
   const where=req.user.role==='ADMIN'?{}:{course:{enrollments:{some:{userId:req.user.id}}}};
   res.json({classes:await prisma.classSession.findMany({where,include:{course:{select:{title:true}}},orderBy:{createdAt:'desc'}})});
