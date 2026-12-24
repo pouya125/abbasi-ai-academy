@@ -8,6 +8,98 @@
 *{box-sizing:border-box}body{margin:0;background:var(--bg);color:var(--ink);font-family:Tahoma,Arial,sans-serif}button,input,select{font:inherit}button{cursor:pointer}.layout{min-height:100vh;display:grid;grid-template-columns:250px 1fr}.side{background:var(--nav);color:#fff;padding:24px 16px}.brand{font-weight:800;font-size:17px;line-height:1.9;margin:0 8px 26px}.brand small{display:block;color:#aab5c8;font-size:11px;font-weight:400}.nav{display:grid;gap:7px}.nav button{border:0;background:transparent;color:#cbd5e1;text-align:right;padding:13px;border-radius:10px}.nav button.active,.nav button:hover{background:#26334a;color:#fff}.main{padding:26px;min-width:0}.top{display:flex;justify-content:space-between;align-items:center;gap:12px;margin-bottom:24px}.top h1{font-size:23px;margin:0 0 7px}.muted{color:var(--muted);font-size:13px}.pill{background:#e8f7f0;color:var(--green);padding:7px 10px;border-radius:30px;font-size:12px}.cards{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:14px;margin-bottom:20px}.card,.panel{background:var(--panel);border:1px solid var(--line);border-radius:15px;padding:18px}.metric{font-size:27px;font-weight:800;margin-top:12px}.metric-label{font-size:13px;color:var(--muted)}.panel{margin-bottom:18px}.panel-head{display:flex;justify-content:space-between;align-items:center;gap:10px;margin-bottom:15px}.panel h2{font-size:16px;margin:0}.btn{border:0;border-radius:9px;padding:10px 14px;background:var(--accent);color:#fff}.btn.secondary{background:#eef0f5;color:#273246}.btn.danger{background:#fff0f1;color:var(--red)}.btn.small{padding:7px 10px;font-size:12px}.table-wrap{overflow:auto}table{border-collapse:collapse;width:100%;min-width:520px}th,td{text-align:right;padding:12px;border-bottom:1px solid var(--line);font-size:13px}th{color:var(--muted);font-weight:500;background:#fafbfc}.empty{text-align:center;color:var(--muted);padding:28px}.actions{display:flex;gap:6px}.formrow{display:flex;gap:9px;flex-wrap:wrap;margin-bottom:14px}.formrow input,.formrow select{min-width:140px;flex:1;border:1px solid var(--line);border-radius:9px;padding:11px;background:white;color:var(--ink)}.hidden{display:none!important}.notice{font-size:12px;line-height:1.9;color:var(--muted);background:#f8f9fc;padding:12px;border-radius:10px}.quick{display:flex;gap:8px;flex-wrap:wrap}.mobile-menu{display:none}
 @media(max-width:850px){.layout{grid-template-columns:1fr}.side{padding:12px 14px}.brand{margin:0 4px 8px}.nav{display:flex;overflow:auto}.nav button{white-space:nowrap;padding:9px 12px}.main{padding:17px}.cards{grid-template-columns:repeat(2,minmax(0,1fr))}.top h1{font-size:19px}}
 @media(max-width:420px){.cards{gap:9px}.card{padding:13px}.metric{font-size:23px}}
+
+/* ABBASI AI ACADEMY — modern premium dashboard refresh */
+:root{
+ --bg:#f4f6fb;--panel:#fff;--ink:#17233b;--muted:#78849a;--line:#e8edf5;
+ --nav:#111a31;--accent:#6558e8;--soft:#eeecff;--green:#0e9b70;--red:#d34c62;
+ --shadow:0 12px 34px rgba(27,39,72,.07);--radius:20px
+}
+html{scroll-behavior:smooth}
+body{background:radial-gradient(ellipse at 88% 0%,rgba(103,91,232,.09),transparent 32%),var(--bg);color:var(--ink);font-family:Tahoma,"Segoe UI",Arial,sans-serif}
+button,input,select,textarea{font:inherit}
+button{transition:transform .18s ease,box-shadow .18s ease,background .18s ease}
+button:focus-visible,input:focus-visible,select:focus-visible,textarea:focus-visible{outline:3px solid rgba(101,88,232,.22);outline-offset:2px}
+#loginGate{max-width:470px!important;margin:8vh auto!important;padding:34px!important;border:1px solid rgba(226,231,243,.9)!important;border-radius:26px!important;box-shadow:0 24px 70px rgba(30,43,79,.12)!important;background:rgba(255,255,255,.94)!important;backdrop-filter:blur(16px)}
+#loginGate:before{content:"ABBASI AI ACADEMY";display:block;font-size:12px;letter-spacing:2.2px;font-weight:800;color:var(--accent);margin-bottom:14px}
+#loginGate h2{font-size:25px;letter-spacing:-.5px;margin:0 0 9px}
+#loginGate .formrow{display:grid;gap:12px;margin-top:22px}
+#loginGate .formrow input{width:100%;min-height:50px;border:1px solid var(--line);border-radius:13px;padding:13px 15px;background:#f9faff}
+#loginGate .btn{width:100%;min-height:50px;margin-top:4px}
+.layout{min-height:100vh;grid-template-columns:270px minmax(0,1fr);gap:0}
+.side{position:sticky;top:0;height:100vh;overflow-y:auto;padding:28px 18px;background:linear-gradient(165deg,#172342 0%,#10182d 58%,#171b3d 100%);box-shadow:8px 0 32px rgba(19,28,54,.08)}
+.brand{position:relative;font-size:15px;letter-spacing:.7px;line-height:1.9;margin:0 8px 30px;padding:13px 13px 16px;border:1px solid rgba(255,255,255,.1);border-radius:16px;background:rgba(255,255,255,.055)}
+.brand:before{content:"✦";display:inline-grid;place-items:center;width:32px;height:32px;margin-left:9px;border-radius:11px;background:linear-gradient(135deg,#8177ff,#42c5d9);color:white;font-size:17px;vertical-align:middle}
+.brand small{font-size:11px;color:#aab8d6;letter-spacing:0;margin-top:4px}
+.nav{gap:6px}
+.nav button{position:relative;min-height:46px;padding:12px 14px;border:1px solid transparent;border-radius:12px;color:#bdc8de;font-size:13px}
+.nav button:before{content:"";position:absolute;right:0;top:10px;bottom:10px;width:3px;border-radius:4px;background:transparent}
+.nav button.active,.nav button:hover{background:linear-gradient(100deg,rgba(111,99,241,.28),rgba(91,181,211,.09));border-color:rgba(160,164,255,.14);color:#fff}
+.nav button.active:before{background:#8b82ff}
+.main{padding:32px clamp(18px,3vw,42px);max-width:1700px;width:100%;margin:0 auto}
+.top{padding:5px 0 22px;border-bottom:1px solid var(--line);margin-bottom:25px}
+.top h1{font-size:25px;font-weight:800;letter-spacing:-.6px}
+.top .muted{font-size:12px;margin-top:6px}
+.pill{padding:9px 13px;background:#e7f8f1;color:#087d59;font-weight:700}
+.cards{gap:16px;margin-bottom:22px}
+.card,.panel{border:1px solid rgba(226,232,243,.92);border-radius:var(--radius);box-shadow:var(--shadow);background:rgba(255,255,255,.96)}
+.card{position:relative;overflow:hidden;min-height:116px;padding:21px}
+.card:after{content:"";position:absolute;width:90px;height:90px;left:-28px;bottom:-42px;border-radius:50%;background:linear-gradient(135deg,rgba(105,91,234,.12),rgba(72,184,207,.08))}
+.metric{font-size:31px;color:#222d4a;margin-top:15px}
+.metric-label{font-weight:600;color:#78849a}
+.panel{padding:22px;margin-bottom:20px}
+.panel h2{font-size:16px;font-weight:800;letter-spacing:-.2px;margin:0 0 16px}
+.panel-head{margin-bottom:18px}
+.btn{border-radius:12px;padding:11px 17px;background:linear-gradient(135deg,#6e62ed,#574bd0);box-shadow:0 7px 16px rgba(96,82,219,.18);font-weight:700}
+.btn:hover{transform:translateY(-1px);box-shadow:0 10px 20px rgba(96,82,219,.24)}
+.btn.secondary{background:#f0f2fa;color:#34415d;box-shadow:none;border:1px solid #e6eaf4}
+.btn.secondary:hover{background:#e8ebf7}
+.btn.danger{background:#fff0f3;color:#c33c55;box-shadow:none}
+.btn.small{border-radius:10px}
+.quick{gap:10px}
+.table-wrap{border:1px solid var(--line);border-radius:14px}
+table{min-width:600px}
+th,td{padding:14px 13px;border-bottom:1px solid #edf0f6}
+th{background:#f7f8fc;color:#6e7a92;font-weight:700;font-size:12px}
+td{font-size:13px}
+tr:last-child td{border-bottom:0}
+tbody tr:hover{background:#fafbff}
+.formrow{gap:11px}
+.formrow input,.formrow select,.formrow textarea{min-height:46px;border:1px solid #e3e8f2;border-radius:12px;padding:11px 13px;background:#fbfcff;transition:border-color .2s,box-shadow .2s}
+.formrow input:focus,.formrow select:focus,.formrow textarea:focus{border-color:#8a82ef;box-shadow:0 0 0 4px rgba(101,88,232,.09);outline:0}
+.notice{background:#f4f5ff;border:1px solid #e7e8ff;border-radius:13px;padding:15px}
+.empty{color:#8994a8}
+#studentShell{max-width:1180px!important;margin:28px auto!important;padding:clamp(16px,3vw,34px)!important}
+#studentShell .top{padding:22px 24px;border:1px solid var(--line);border-radius:20px;background:linear-gradient(120deg,#fff,#f8f8ff);box-shadow:var(--shadow)}
+#studentShell .top h1{font-size:25px}
+#studentShell .panel{padding:23px}
+#studentShell .panel h2{padding-bottom:13px;border-bottom:1px solid var(--line)}
+#studentShell .cards .card:nth-child(1){border-top:3px solid #6d5dfc}
+#studentShell .cards .card:nth-child(2){border-top:3px solid #24a6b8}
+#studentShell .cards .card:nth-child(3){border-top:3px solid #e6a23c}
+#studentShell .cards .card:nth-child(4){border-top:3px solid #22a17b}
+#studentShell .formrow{margin-top:15px}
+@media(max-width:900px){
+ .layout{grid-template-columns:1fr}
+ .side{position:relative;height:auto;overflow:visible;padding:15px 14px}
+ .brand{margin:0 0 12px;padding:8px 12px}
+ .nav{display:flex;gap:6px;overflow-x:auto;padding:2px 0 7px;scrollbar-width:thin}
+ .nav button{flex:0 0 auto;min-height:42px}
+ .nav button:before{top:auto;right:12px;left:12px;bottom:0;width:auto;height:2px}
+ .main{padding:20px 16px}
+}
+@media(max-width:560px){
+ #loginGate{margin:5vh 14px!important;padding:25px!important}
+ .main{padding:16px 12px}
+ .top{align-items:flex-start;flex-wrap:wrap}
+ .top h1{font-size:20px}
+ .cards{grid-template-columns:repeat(2,minmax(0,1fr));gap:10px}
+ .card{min-height:100px;padding:15px}
+ .metric{font-size:25px}
+ .panel{padding:16px;border-radius:16px}
+ #studentShell{margin:10px auto!important;padding:12px!important}
+ #studentShell .top{padding:17px}
+}
 </style></head>
 <body><section id="loginGate" style="max-width:440px;margin:7vh auto;padding:24px;background:#fff;border:1px solid #e6eaf0;border-radius:16px"><h2>ورود مدیر یا هنرجو</h2><p class="muted">نشانی API و حساب کاربری خود را وارد کنید.</p><form id="loginForm"><div class="formrow"><input id="apiBase" type="url" value="https://abbasi-ai-academy-api.onrender.com" placeholder="https://api.example.com" required></div><div class="formrow"><input id="loginEmail" type="email" placeholder="ایمیل مدیر" required></div><div class="formrow"><input id="loginPassword" type="password" placeholder="رمز عبور" required></div><button class="btn">ورود و اتصال</button></form><p id="loginError" class="muted"></p><p class="notice">برای اتصال، بک‌اند و PostgreSQL باید روی میزبان HTTPS فعال باشند.</p></section><div id="studentShell" class="hidden" style="max-width:1000px;margin:20px auto;padding:16px"><header class="top"><div><h1>پنل هنرجوی آکادمی</h1><div class="muted" id="studentWelcome"></div></div><button class="btn secondary" id="studentLogout">خروج</button></header><div class="cards"><div class="card"><div class="metric-label">دوره‌های من</div><div class="metric" id="myCourseCount">۰</div></div><div class="card"><div class="metric-label">کلاس‌های من</div><div class="metric" id="myClassCount">۰</div></div><div class="card"><div class="metric-label">تکالیف</div><div class="metric" id="myAssignmentCount">۰</div></div><div class="card"><div class="metric-label">پرداخت‌ها</div><div class="metric" id="myPaymentCount">۰</div></div></div><div class="panel"><h2>دوره‌های من</h2><div id="myCourses"></div></div><div class="panel"><h2>برنامه کلاس‌ها و لینک ورود</h2><div id="myClasses"></div></div><div class="panel"><h2>سوابق حضور و غیاب</h2><div id="myAttendance"></div></div><div class="panel"><h2>اطلاعیه‌های آکادمی</h2><div id="myAnnouncements"></div></div><div class="panel"><h2>تکالیف و نمرات</h2><div id="myAssignments"></div></div><div class="panel"><h2>گواهینامه‌های من</h2><div id="myCertificates" class="muted">هنوز گواهینامه‌ای صادر نشده است.</div></div><div class="panel"><h2>وضعیت شهریه</h2><div id="myPayments"></div></div><div class="panel"><h2>امنیت حساب</h2><form id="studentPasswordForm" class="formrow"><input id="studentCurrentPassword" type="password" placeholder="رمز فعلی" required><input id="studentNewPassword" type="password" minlength="12" placeholder="رمز جدید (حداقل ۱۲ نویسه)" required><button class="btn">تغییر رمز عبور</button></form></div></div><div id="appShell" class="hidden"><div class="layout"><aside class="side"><div class="brand">ABBASI AI ACADEMY<small>سامانه مدیریت آموزشی</small></div><nav class="nav" id="nav">
 <button class="active" data-page="dashboard">داشبورد</button><button data-page="students">هنرجویان</button><button data-page="courses">دوره‌ها</button><button data-page="classes">برنامه کلاس‌ها</button><button data-page="attendance">حضور و غیاب</button><button data-page="finance">امور مالی</button><button data-page="assignments">تکالیف و نمرات</button><button data-page="announcements">اطلاعیه‌ها</button><button data-page="reports">گزارش‌ها و خروجی اکسل</button><button data-page="certificates">گواهینامه‌ها</button><button data-page="settings">راهنما و تنظیمات</button></nav></aside>
