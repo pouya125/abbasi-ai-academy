@@ -9,6 +9,22 @@
 <link href="https://fonts.googleapis.com/css2?family=Vazirmatn:wght@400;500;600;700;800;900&display=swap" rel="stylesheet">
 <style>
 *{box-sizing:border-box}body{margin:0;background:#f3f7fd;color:#10203d;font-family:Vazirmatn,Tahoma,sans-serif}a{text-decoration:none;color:inherit}.container{width:min(980px,calc(100% - 32px));margin:auto}header{background:#06132e;color:#fff}.nav{min-height:74px;display:flex;align-items:center;justify-content:space-between;gap:15px}.brand{font-weight:900}.brand small{display:block;color:#8ab9e8;font-size:10px;letter-spacing:1.5px}.links{display:flex;gap:20px;font-size:13px}.links a:hover{color:#2bc8ff}.btn{display:inline-flex;align-items:center;justify-content:center;border:0;border-radius:28px;padding:12px 22px;background:linear-gradient(110deg,#078cf0,#13baf8);color:#fff;font:800 14px Vazirmatn;cursor:pointer}.hero{padding:42px 0;background:radial-gradient(ellipse at 18% 55%,#0d4b8c 0,transparent 36%),linear-gradient(115deg,#06132e,#071c3d 58%,#041027);color:white}.eyebrow{color:#36caff;font-weight:800}.hero h1{font-size:clamp(28px,5vw,42px);margin:8px 0}.hero p{line-height:2;color:#d4e5fa;margin:0;max-width:740px}.panel{margin:34px auto 60px;background:#fff;border:1px solid #dce7f5;border-radius:22px;box-shadow:0 16px 40px #173a6818;padding:clamp(20px,4vw,38px)}.panel h2{margin:0 0 8px;font-size:22px}.lead{color:#60718a;font-size:13px;line-height:2;margin:0 0 25px}.grid{display:grid;grid-template-columns:1fr 1fr;gap:18px}.field{display:flex;flex-direction:column;gap:7px}.field.full{grid-column:1/-1}label{font-weight:700;font-size:13px}.field input,.field select,.field textarea{width:100%;border:1px solid #cbd9ea;border-radius:11px;padding:12px 13px;background:#fbfdff;color:#12213d;font:14px Vazirmatn;min-height:48px}.field textarea{min-height:105px;resize:vertical}.field input:focus,.field select:focus,.field textarea:focus{outline:3px solid #078cf022;border-color:#078cf0}.hint{font-size:11px;color:#71829a}.consent{display:flex;align-items:flex-start;gap:10px;margin:20px 0;color:#586a83;font-size:12px;line-height:1.9}.consent input{margin-top:5px;width:18px;height:18px;flex:none}.actions{display:flex;align-items:center;gap:15px;flex-wrap:wrap}.status{font-size:13px;line-height:1.8}.status.success{color:#087a4d}.status.error{color:#b42318}.privacy{margin-top:20px;padding:14px 16px;background:#f1f7ff;border:1px solid #dce9f8;border-radius:12px;color:#5a6c85;font-size:11px;line-height:2}.hp{position:absolute;left:-5000px}footer{background:#06132e;color:#cbd9ea;text-align:center;padding:22px;font-size:12px}@media(max-width:650px){.nav{padding:12px 0;flex-wrap:wrap}.links{order:3;width:100%;overflow:auto;white-space:nowrap;gap:18px;padding:5px 0}.grid{grid-template-columns:1fr}.field.full{grid-column:auto}.hero{padding:32px 0}.panel{margin:22px auto 38px}.actions .btn{width:100%}}
+
+/* Mobile layout hardening */
+@media(max-width:600px){
+ html,body{width:100%;max-width:100%;overflow-x:hidden}
+ .container{width:calc(100% - 28px);max-width:100%;margin-inline:auto}
+ .nav{padding:10px 0;flex-wrap:wrap;gap:8px}
+ .brand{font-size:13px}.links{order:3;width:100%;max-width:100%;overflow-x:auto;white-space:nowrap;justify-content:flex-start;gap:18px;padding:8px 0}
+ .links a{flex:none}.nav>.btn{flex:none;padding:9px 12px;font-size:12px}
+ .hero{padding:32px 0}.hero h1{font-size:clamp(27px,8vw,36px);line-height:1.5}.hero p{font-size:14px}
+ .panel{width:100%;padding:18px 15px;margin:18px auto 34px;border-radius:16px}
+ .grid{grid-template-columns:minmax(0,1fr);gap:14px}.field,.field.full{grid-column:auto;min-width:0}
+ .field input,.field select,.field textarea{font-size:16px;min-width:0}
+ .actions{display:flex;flex-direction:column;align-items:stretch}.actions .btn{width:100%}
+ .status{overflow-wrap:anywhere}
+}
+
 </style></head>
 <body>
 <header><div class="container nav"><a class="brand" href="./index.html">ABBASI AI<small>ACADEMY</small></a><nav class="links"><a href="./index.html">خانه</a><a href="./courses.html">دوره‌ها</a><a href="./honors.html">افتخارات مدرس</a><a href="./index.html#contact">تماس با ما</a></nav><a class="btn" href="./courses.html">مشاهده دوره‌ها</a></div></header>
