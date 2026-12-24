@@ -19,6 +19,20 @@ main{padding:48px 0 70px}.intro{text-align:center;margin:0 auto 30px}.intro h2{m
 footer{background:#06132e;color:#d4e5fa;padding:25px 0;text-align:center;font-size:12px}
 @media(max-width:850px){.cards{grid-template-columns:1fr 1fr}.links{gap:12px;font-size:12px}}
 @media(max-width:600px){.nav{padding:12px 0;flex-wrap:wrap}.links{order:3;width:100%;overflow:auto;white-space:nowrap;gap:18px;padding:5px 0}.cards{grid-template-columns:1fr}.hero{padding:42px 0}.cta{align-items:flex-start;flex-direction:column}}
+
+/* Mobile layout hardening */
+@media(max-width:600px){
+ html,body{width:100%;max-width:100%;overflow-x:hidden}
+ .container{width:calc(100% - 28px);max-width:100%;margin-inline:auto}
+ .nav{padding:10px 0;flex-wrap:wrap;gap:8px}
+ .brand{font-size:13px}.links{order:3;width:100%;max-width:100%;overflow-x:auto;white-space:nowrap;justify-content:flex-start;gap:18px;padding:8px 0}
+ .links a{flex:none}.nav>.btn{flex:none;padding:9px 13px}
+ .hero{padding:34px 0}.hero h1{font-size:clamp(27px,8vw,36px);line-height:1.5}.hero p{font-size:14px}
+ main{padding:32px 0 48px}.cards{grid-template-columns:minmax(0,1fr);gap:16px}
+ .card{min-width:0;width:100%}.body{padding:18px}.visual{min-height:145px}
+ .cta{padding:22px;align-items:stretch;flex-direction:column}.cta .btn{width:100%}
+}
+
 </style></head>
 <body>
 <header><div class="container nav"><a class="brand" href="./index.html">ABBASI AI<small>ACADEMY</small></a><nav class="links" aria-label="ناوبری اصلی"><a href="./index.html">خانه</a><a href="./courses.html">دوره‌ها</a><a href="./index.html#instructor">رزومه مدرس</a><a href="./honors.html">افتخارات مدرس</a><a href="./index.html#seminars">سمینارها</a><a href="./index.html#contact">تماس با ما</a><a href="./admin.html">پنل مدیریت</a></nav><a class="btn" href="./register.html">فرم ثبت‌نام</a></div></header>
