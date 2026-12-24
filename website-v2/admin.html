@@ -16,7 +16,7 @@
 <script>
 const API='https://abbasi-ai-academy-api.onrender.com/api';
 let token=sessionStorage.getItem('academy_admin_token')||'';
-let courses=[],students=[],payments=[];
+let courses=[],students=[],payments=[],defaultsSynced=false;
 const $=id=>document.getElementById(id);
 function msg(id,text,error=false){const e=$(id);e.textContent=text;e.className=error?'error':'success';e.style.display='block';setTimeout(()=>e.style.display='none',4500)}
 async function api(path,opts={}){const headers={'Content-Type':'application/json',...(opts.headers||{})};if(token)headers.Authorization='Bearer '+token;const res=await fetch(API+path,{...opts,headers,credentials:'include'});let data={};try{data=await res.json()}catch{}if(!res.ok){if(res.status===401){logout(false)}throw new Error(data.error||'خطا در ارتباط با سرور')}return data}
@@ -26,7 +26,16 @@ $('logout').onclick=()=>logout();
 $('loginForm').onsubmit=async e=>{e.preventDefault();$('loginButton').disabled=true;$('loginError').style.display='none';try{const r=await api('/auth/login',{method:'POST',body:JSON.stringify({email:$('email').value.trim(),password:$('password').value})});token=r.sessionToken;sessionStorage.setItem('academy_admin_token',token);if(r.user.role!=='ADMIN')throw new Error('این حساب دسترسی مدیر ندارد.');showApp()}catch(err){msg('loginError',err.message,true)}finally{$('loginButton').disabled=false}};
 function money(v){return Number(v||0).toLocaleString('fa-IR')+' تومان'}
 function table(rows,heads){if(!rows.length)return '<div class="empty">موردی برای نمایش وجود ندارد.</div>';return '<table><thead><tr>'+heads.map(h=>'<th>'+h+'</th>').join('')+'</tr></thead><tbody>'+rows.join('')+'</tbody></table>'}
-async function loadCourses(){const r=await api('/courses');courses=r.courses||[];$('coursesTable').innerHTML=table(courses.map(c=>'<tr><td>'+esc(c.title)+'</td><td>'+money(c.fee)+'</td><td>'+(c.active?'فعال':'غیرفعال')+'</td><td><div class="actions"><button class="btn secondary" onclick="editCourse(\''+c.id+'\')">ویرایش</button><button class="btn danger" onclick="archiveCourse(\''+c.id+'\')">بایگانی</button></div></td></tr>'),['نام دوره','شهریه','وضعیت','عملیات']);fillCourseSelects()}
+async function loadCourses(){let r=await api('/courses');courses=r.courses||[];
+if(!defaultsSynced){defaultsSynced=true;const defaults=[
+{title:'ابزارهای هوش مصنوعی',fee:6500000,description:'کار با ابزارهای کاربردی و حرفه‌ای هوش مصنوعی.' ,match:t=>t.includes('ابزار')},
+{title:'مهندسی پرامپت‌نویسی فوق‌العاده حرفه‌ای',fee:13000000,description:'آموزش پیشرفته طراحی و مهندسی پرامپت.',match:t=>t.includes('پرامپت')},
+{title:'مهندسی ایجنت هوش مصنوعی',fee:16000000,description:'طراحی، ساخت و مدیریت ایجنت‌های هوشمند.',match:t=>t.includes('ایجنت')}
+];
+for(const d of defaults){const found=courses.find(c=>d.match(c.title));if(found){if(found.title!==d.title||Number(found.fee)!==d.fee){await api('/courses/'+found.id,{method:'PUT',body:JSON.stringify({title:d.title,fee:d.fee,description:d.description})})}}else{await api('/courses',{method:'POST',body:JSON.stringify({title:d.title,fee:d.fee,description:d.description})})}}
+r=await api('/courses');courses=r.courses||[];
+}
+$('coursesTable').innerHTML=table(courses.map(c=>'<tr><td>'+esc(c.title)+'</td><td>'+money(c.fee)+'</td><td>'+(c.active?'فعال':'غیرفعال')+'</td><td><div class="actions"><button class="btn secondary" onclick="editCourse(\''+c.id+'\')">ویرایش</button><button class="btn danger" onclick="archiveCourse(\''+c.id+'\')">بایگانی</button></div></td></tr>'),['نام دوره','شهریه','وضعیت','عملیات']);fillCourseSelects()}
 async function loadStudents(){const r=await api('/students');students=r.students||[];$('studentsTable').innerHTML=table(students.map(s=>'<tr><td>'+esc(s.fullName)+'</td><td>'+esc(s.email)+'</td><td>'+esc(s.phone||'—')+'</td><td>'+(s.active?'فعال':'غیرفعال')+'</td><td><button class="btn danger" onclick="archiveStudent(\''+s.id+'\')">بایگانی</button></td></tr>'),['نام هنرجو','ایمیل','تلفن','وضعیت','عملیات']);$('statStudents').textContent=students.filter(s=>s.active).length.toLocaleString('fa-IR')}
 async function loadClasses(){const r=await api('/classes');const rows=r.classes||[];$('classesTable').innerHTML=table(rows.map(c=>'<tr><td>'+esc(c.title)+'</td><td>'+esc(c.weekday)+'</td><td>'+esc(c.startTime)+' تا '+esc(c.endTime||'—')+'</td><td>'+esc(c.course?.title||'—')+'</td></tr>'),['عنوان','روز','ساعت','دوره'])}
 async function loadPayments(){const r=await api('/payments');payments=r.payments||[];$('paymentsTable').innerHTML=table(payments.map(p=>'<tr><td>'+esc(p.student?.fullName||'—')+'</td><td>'+money(p.amount)+'</td><td>'+esc(p.description||'—')+'</td><td>'+esc(p.status)+'</td><td>'+(p.status==='PENDING'?'<div class="actions"><button class="btn" onclick="reviewPayment(\''+p.id+'\',\'VERIFIED\')">تأیید</button><button class="btn danger" onclick="reviewPayment(\''+p.id+'\',\'REJECTED\')">رد</button></div>':'—')+'</td></tr>'),['هنرجو','مبلغ','توضیحات','وضعیت','عملیات']);$('statPayments').textContent=payments.filter(p=>p.status==='PENDING').length.toLocaleString('fa-IR')}
