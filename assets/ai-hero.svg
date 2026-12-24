@@ -1,0 +1,33 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 760 620" role="img" aria-labelledby="title desc">
+<title id="title">ربات هوش مصنوعی با مغز نورانی</title><desc id="desc">تصویرسازی مفهومی ربات آینده‌نگر با شبکه عصبی درخشان، به رنگ‌های آبی و بنفش.</desc>
+<defs>
+ <linearGradient id="bg" x1="0" y1="0" x2="1" y2="1"><stop stop-color="#202958"/><stop offset="1" stop-color="#0b132b"/></linearGradient>
+ <linearGradient id="metal" x1="0" y1="0" x2="1" y2="1"><stop stop-color="#e7edff"/><stop offset=".48" stop-color="#8fa4d7"/><stop offset="1" stop-color="#465b91"/></linearGradient>
+ <linearGradient id="brain" x1="0" y1="0" x2="1" y2="1"><stop stop-color="#80f6ff"/><stop offset=".55" stop-color="#9b80ff"/><stop offset="1" stop-color="#f0aaff"/></linearGradient>
+ <radialGradient id="glow"><stop stop-color="#8b78ff" stop-opacity=".55"/><stop offset="1" stop-color="#8b78ff" stop-opacity="0"/></radialGradient>
+ <filter id="blur"><feGaussianBlur stdDeviation="20"/></filter>
+ <filter id="shadow"><feDropShadow dx="0" dy="18" stdDeviation="18" flood-color="#020716" flood-opacity=".65"/></filter>
+</defs>
+<rect width="760" height="620" rx="38" fill="url(#bg)"/>
+<circle cx="380" cy="270" r="245" fill="url(#glow)" filter="url(#blur)"/>
+<g opacity=".23" stroke="#92a9ff" fill="none"><path d="M48 120H712M48 500H712M120 45V575M640 45V575" stroke-dasharray="4 12"/><circle cx="380" cy="270" r="210"/><circle cx="380" cy="270" r="174"/></g>
+<g filter="url(#shadow)">
+ <path d="M252 423Q260 365 318 345H442Q500 365 508 423L538 566H222Z" fill="url(#metal)" stroke="#dce8ff" stroke-width="4"/>
+ <path d="M302 369L380 430L458 369" fill="none" stroke="#5d70a5" stroke-width="13" stroke-linecap="round"/>
+ <path d="M347 430L380 478L413 430" fill="#202b50" stroke="#b9c9f4" stroke-width="5"/>
+ <rect x="240" y="130" width="280" height="250" rx="90" fill="url(#metal)" stroke="#f0f4ff" stroke-width="5"/>
+ <rect x="263" y="158" width="234" height="192" rx="70" fill="#101a39" stroke="#7186bd" stroke-width="5"/>
+ <path d="M380 132V91" stroke="#dce7ff" stroke-width="12" stroke-linecap="round"/><circle cx="380" cy="78" r="17" fill="#8ef5ff" stroke="#e9ffff" stroke-width="5"/>
+ <path d="M290 230Q380 180 470 230" fill="none" stroke="#6379b6" stroke-width="4" opacity=".8"/>
+ <g transform="translate(380 254)">
+  <path d="M-5 -58C-35 -86 -73 -57 -67 -20C-98 8 -70 51 -36 43C-20 72 8 66 17 45C52 60 80 28 59 0C78 -34 48 -66 18 -52C7 -69 -1 -67 -5 -58Z" fill="url(#brain)" stroke="#e9faff" stroke-width="4"/>
+  <g fill="none" stroke="#29356c" stroke-width="5" stroke-linecap="round"><path d="M-10 -52Q-27 -25 -5 -7T-21 34M18 -48Q-1 -22 22 -5T10 40M-58 -16Q-30 -7 -28 15M48 -20Q26 -3 44 17"/></g>
+  <g fill="#fff"><circle cx="-29" cy="-27" r="5"/><circle cx="26" cy="-28" r="5"/><circle cx="-5" cy="9" r="5"/><circle cx="37" cy="19" r="5"/></g>
+ </g>
+ <path d="M240 225L196 250V315L244 333M520 225L564 250V315L516 333" fill="none" stroke="#9eb4e8" stroke-width="16" stroke-linecap="round"/>
+ <circle cx="190" cy="285" r="18" fill="#7cf1ff"/><circle cx="570" cy="285" r="18" fill="#7cf1ff"/>
+ <path d="M295 326Q380 350 465 326" fill="none" stroke="#8ef5ff" stroke-width="5" stroke-linecap="round"/>
+</g>
+<g fill="#a9b8ff"><circle cx="130" cy="180" r="5"/><circle cx="630" cy="170" r="7"/><circle cx="610" cy="420" r="5"/><circle cx="150" cy="440" r="7"/></g>
+<g stroke="#7cf1ff" stroke-width="3" fill="none" opacity=".85"><path d="M120 250h55l20 20M585 210h-42l-20 25M570 470h-52l-25-24M185 490h45l20-20"/></g>
+</svg>
