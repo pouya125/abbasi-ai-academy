@@ -16,6 +16,20 @@ main{padding:48px 0 70px}.intro{text-align:center;margin:0 auto 30px}.intro h2{m
 .cards{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:22px}.card{background:white;border:1px solid var(--line);border-radius:20px;overflow:hidden;box-shadow:0 12px 30px #173a6818}.visual{min-height:190px;padding:24px;display:grid;place-items:center;text-align:center;color:#fff;background:radial-gradient(circle at 50% 30%,#1767a6,#06132e 72%);position:relative;overflow:hidden}.visual:before{content:"";position:absolute;width:260px;height:260px;border:1px solid #5bd6ff66;border-radius:50%;box-shadow:0 0 0 22px #35bfff0d,0 0 0 48px #35bfff0a}.visual .seal{position:relative;border:2px solid #e8c86d;border-radius:50%;width:112px;height:112px;display:grid;place-items:center;color:#f5d77e;font-size:23px;font-weight:900;box-shadow:0 0 0 7px #e8c86d22}.visual strong{display:block;position:relative;font-size:22px;margin-top:8px}.visual small{position:relative;color:#cceaff}.body{padding:24px}.kicker{color:#0787e5;font-size:12px;font-weight:900}.body h2{font-size:21px;margin:7px 0 12px}.body p{color:var(--muted);line-height:2;font-size:14px;margin:8px 0}.meta{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px;margin-top:18px}.meta div{background:#f1f7ff;border:1px solid #e1edf9;border-radius:12px;padding:11px}.meta small{display:block;color:#70819a;font-size:11px}.meta b{font-size:13px;overflow-wrap:anywhere}.note{margin-top:24px;padding:16px 18px;border:1px solid #dce7f5;background:#fff;border-radius:14px;color:#586b85;font-size:12px;line-height:2}
 footer{background:#06132e;color:#d4e5fa;padding:26px 0;text-align:center;font-size:12px}footer a{color:#fff}
 @media(max-width:700px){.nav{padding:12px 0;flex-wrap:wrap}.links{order:3;width:100%;overflow:auto;white-space:nowrap;gap:18px;padding:5px 0}.cards{grid-template-columns:1fr}.meta{grid-template-columns:1fr 1fr}.hero{padding:42px 0}.body{padding:19px}}
+
+/* Mobile layout hardening */
+@media(max-width:600px){
+ html,body{width:100%;max-width:100%;overflow-x:hidden}
+ .container{width:calc(100% - 28px);max-width:100%;margin-inline:auto}
+ .nav{padding:10px 0;flex-wrap:wrap;gap:8px}
+ .brand{font-size:13px}.links{order:3;width:100%;max-width:100%;overflow-x:auto;white-space:nowrap;justify-content:flex-start;gap:18px;padding:8px 0}
+ .links a{flex:none}.nav>.btn{flex:none;padding:9px 12px;font-size:12px}
+ .hero{padding:34px 0}.hero h1{font-size:clamp(27px,8vw,36px);line-height:1.5}.hero p{font-size:14px}
+ main{padding:32px 0 48px}.cards{grid-template-columns:minmax(0,1fr);gap:16px}
+ .card{min-width:0;width:100%}.visual{min-height:150px}.body{padding:18px}
+ .meta{grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:8px}.meta div{min-width:0;padding:9px}.meta b{overflow-wrap:anywhere;font-size:12px}
+}
+
 </style></head>
 <body>
 <header><div class="container nav"><a class="brand" href="./index.html">ABBASI AI<small>ACADEMY</small></a><nav class="links" aria-label="ناوبری اصلی"><a href="./index.html">خانه</a><a href="./index.html#courses">دوره‌ها</a><a href="./index.html#instructor">رزومه مدرس</a><a href="./honors.html">افتخارات مدرس</a><a href="./index.html#seminars">سمینارها</a><a href="./index.html#contact">تماس با ما</a></nav><a class="btn" href="./index.html#contact">مشاوره و ثبت‌نام</a></div></header>
