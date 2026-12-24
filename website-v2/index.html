@@ -20,6 +20,45 @@ section{padding:68px 0}.section-head{text-align:center;margin:0 auto 34px}.secti
 .contact{background:#06132e;color:#fff;padding:45px 0 20px}.contact-grid{display:grid;grid-template-columns:1.1fr 1fr 1fr;gap:28px;align-items:center}.contact h3{font-size:20px;margin:0 0 16px}.contact p{color:#d5e5f7;line-height:2;font-size:14px}.phone{font-size:28px;font-weight:900;direction:ltr;display:inline-block;color:white}.address{display:flex;gap:10px;align-items:flex-start}.contact-cta{border-right:1px solid #ffffff35;padding-right:25px}.contact-bottom{border-top:1px solid #ffffff22;margin-top:30px;padding-top:18px;display:flex;justify-content:space-between;gap:12px;flex-wrap:wrap;color:#a8bdd7;font-size:12px}.enroll-box{margin-top:32px;padding:24px;border:1px solid #ffffff26;border-radius:18px;background:#ffffff09}.enroll-box h3{margin:0 0 8px}.enroll-box p{margin:0 0 16px}.enroll-fields{display:grid;grid-template-columns:1fr 1fr 1.2fr auto;gap:10px}.enroll-fields input,.enroll-fields select{width:100%;min-width:0;padding:12px 14px;border:1px solid #ffffff35;border-radius:10px;background:#0b2145;color:#fff;font:inherit}.enroll-fields input::placeholder{color:#a8bdd7}.enroll-fields select option{color:#101d39}.form-note{font-size:11px!important;color:#a8bdd7!important;margin-top:10px!important}
 @media(max-width:850px){.links{gap:13px;font-size:12px}.hero-grid{grid-template-columns:1fr;gap:4px;padding:34px 0}.hero-copy{text-align:center;margin:auto}.hero-art{height:260px;grid-row:1}.hero-illustration{max-width:440px}.courses{grid-template-columns:1fr 1fr}.instructor{grid-template-columns:150px 1fr}.portrait{width:140px;height:140px}.benefits{grid-column:1/-1;border-right:0;border-top:1px solid #ffffff35;padding:18px 0 0;grid-template-columns:repeat(3,1fr)}.why{grid-template-columns:1fr 1fr}.contact-grid{grid-template-columns:1fr 1fr}}
 @media(max-width:560px){header{height:auto}.nav{min-height:68px;flex-wrap:wrap;padding:10px 0}.brand{font-size:13px}.brandmark{width:34px}.links{order:3;width:100%;overflow:auto;justify-content:space-between;padding:8px 0 4px;white-space:nowrap}.nav>.btn{padding:9px 13px;font-size:12px}.container{width:min(100% - 28px,1180px)}.hero-grid{min-height:0}.hero-art{height:215px}.hero-illustration{max-width:360px}.hero h1{font-size:34px}.hero p{font-size:14px}.actions{justify-content:center}.actions .btn{flex:1;padding:11px 12px;font-size:13px}section{padding:48px 0}.courses{grid-template-columns:1fr}.course-art{height:145px}.instructor{grid-template-columns:1fr;text-align:center;padding:24px}.portrait{margin:auto}.benefits{grid-template-columns:1fr;text-align:right}.seminar{grid-template-columns:1fr}.seminar-visual{min-height:170px}.why{grid-template-columns:1fr 1fr}.why-card{font-size:12px;padding:17px 8px}.contact-grid{grid-template-columns:1fr}.contact-cta{border-right:0;border-top:1px solid #ffffff35;padding:18px 0 0}.phone{font-size:25px}.contact-bottom{justify-content:center;text-align:center}.enroll-fields{grid-template-columns:1fr}.enroll-box{padding:18px}}
+
+/* Mobile layout hardening */
+@media(max-width:600px){
+ html,body{width:100%;max-width:100%;overflow-x:hidden}
+ .container{width:calc(100% - 28px);max-width:100%;margin-inline:auto}
+ header{height:auto;position:relative}
+ .nav{width:calc(100% - 28px);padding:10px 0;gap:8px}
+ .brand{font-size:12px}.brandmark{width:30px;height:34px;font-size:25px}
+ .links{display:flex;order:3;width:100%;max-width:100%;overflow-x:auto;overflow-y:hidden;white-space:nowrap;justify-content:flex-start;gap:18px;padding:8px 2px;scrollbar-width:thin}
+ .links a{flex:none;font-size:12px}
+ .nav>.btn{flex:none;padding:9px 13px;font-size:12px}
+ .hero-grid{display:flex;flex-direction:column;min-height:0;padding:24px 0 34px;gap:8px}
+ .hero-art{width:100%;height:auto;aspect-ratio:1.55;max-height:230px;grid-row:auto}
+ .hero-illustration{display:block;width:100%;height:100%;max-width:100%}
+ .hero-copy{width:100%;max-width:100%;text-align:center}
+ .hero h1{font-size:clamp(27px,8vw,36px);line-height:1.5}
+ .hero p{font-size:14px;line-height:2}
+ .actions{width:100%;display:grid;grid-template-columns:1fr;gap:10px}
+ .actions .btn{width:100%}
+ section{padding:42px 0}
+ .courses{grid-template-columns:minmax(0,1fr);gap:16px}
+ .course{min-width:0;width:100%}
+ .course-body{padding:18px}
+ .instructor{display:flex;flex-direction:column;width:100%;padding:22px 16px;gap:18px;text-align:center}
+ .portrait{width:132px;height:132px;flex:none}
+ .benefits{width:100%;display:grid;grid-template-columns:1fr;border:0;border-top:1px solid #ffffff35;padding:16px 0 0;text-align:right}
+ .seminar{grid-template-columns:minmax(0,1fr);width:100%}
+ .seminar-visual{min-height:155px}
+ .seminar-copy{padding:20px}
+ .why{grid-template-columns:repeat(2,minmax(0,1fr));gap:10px}
+ .why-card{min-width:0;overflow-wrap:anywhere}
+ .contact-grid{grid-template-columns:minmax(0,1fr);gap:18px}
+ .contact-cta{border:0;border-top:1px solid #ffffff35;padding:18px 0 0}
+ .phone{font-size:24px}
+ .enroll-fields{grid-template-columns:minmax(0,1fr)}
+ .enroll-fields>*{min-width:0;width:100%}
+ .contact-bottom{justify-content:center;text-align:center}
+}
+
 </style>
 </head>
 <body>
