@@ -4,7 +4,7 @@ $('#loginForm').onsubmit=async e=>{e.preventDefault();const form=e.currentTarget
 $('#logout').onclick=async()=>{try{await fetch(API+'/api/auth/logout',{method:'POST',credentials:'include'})}finally{location.reload()}};
 </script><script>
 const COURSE_KEY='abbasi_admin_courses_v1';let courseEditId=null;
-const defaultCourses=[{id:'c1',title:'آشنایی با هوش مصنوعی برای همه',level:'مقدماتی',duration:'۱۲ ساعت',price:1490000,active:true},{id:'c2',title:'مهندسی پرامپت حرفه‌ای',level:'پیشرفته',duration:'۲۴ ساعت',price:3490000,active:true},{id:'c3',title:'هوش مصنوعی برای کودکان',level:'کودکان',duration:'۶ ساعت',price:990000,active:true}];
+const defaultCourses=[{id:'seed-tools-ai',title:'ابزارهای هوش مصنوعی',level:'کاربردی',duration:'۱۵ جلسه • ۳۰ ساعت',price:6500000,active:true},{id:'seed-prompt-pro',title:'مهندسی پرامپت‌نویسی فوق‌العاده حرفه‌ای',level:'تخصصی',duration:'۲۵ جلسه • ۵۰ ساعت',price:11000000,active:true},{id:'seed-ai-agent',title:'ایجنت هوش مصنوعی',level:'پیشرفته',duration:'۲۰ جلسه • ۴۰ ساعت',price:14000000,active:true}];
 let adminCourses=JSON.parse(localStorage.getItem(COURSE_KEY)||'null')||defaultCourses;
 function saveCourses(){localStorage.setItem(COURSE_KEY,JSON.stringify(adminCourses))}
 function escapeCourse(v){return String(v).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]))}
