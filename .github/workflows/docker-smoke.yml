@@ -1,0 +1,22 @@
+name: Docker smoke test
+
+on:
+  workflow_dispatch:
+  push:
+    paths:
+      - 'Dockerfile.frontend'
+      - 'docker/**'
+      - 'docker-compose.yml'
+      - 'management-system/server/**'
+
+jobs:
+  docker:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - name: Validate Compose
+        run: docker compose config
+      - name: Build API image
+        run: docker build -f management-system/server/Dockerfile -t abbasi-ai-api:test ./management-system/server
+      - name: Build frontend image
+        run: docker build -f Dockerfile.frontend -t abbasi-ai-frontend:test .
