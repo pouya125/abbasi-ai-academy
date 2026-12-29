@@ -45,3 +45,5 @@ services:
       - "3000:80"
 volumes:
   academy_db:
+
+# Docker smoke test enabled
