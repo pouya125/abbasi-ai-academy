@@ -1,0 +1,27 @@
+name: Package Docker bundle
+
+on:
+  workflow_dispatch:
+  push:
+    paths:
+      - 'Dockerfile.frontend'
+      - 'docker/**'
+      - 'docker-compose.yml'
+      - '.dockerignore'
+      - '.env.example'
+      - 'README.md'
+      - 'management-system/**'
+
+jobs:
+  package:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - name: Create ZIP
+        run: git archive --format=zip --output=abbasi-ai-academy-docker-bundle.zip HEAD
+      - name: Upload ZIP artifact
+        uses: actions/upload-artifact@v4
+        with:
+          name: abbasi-ai-academy-docker-bundle
+          path: abbasi-ai-academy-docker-bundle.zip
+          retention-days: 14
