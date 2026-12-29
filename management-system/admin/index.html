@@ -42,5 +42,5 @@ async function loadRegistrationRequests(){const rows=document.getElementById('re
 async function decideRegistration(id,status){if(!confirm(status==='APPROVED'?'این درخواست تأیید شود؟':'این درخواست رد شود؟'))return;try{const res=await fetch(REG_API_BASE+'/api/registration-requests/'+encodeURIComponent(id)+'/decision',{method:'PATCH',credentials:'include',headers:{'Content-Type':'application/json'},body:JSON.stringify({status})});const body=await res.json().catch(()=>({}));if(!res.ok)throw new Error(body.error||'عملیات ناموفق بود');if(status==='APPROVED'&&body.temporaryPassword){alert('حساب هنرجو ساخته شد. رمز موقت را همین حالا یادداشت و برای هنرجو ارسال کنید:\n\n'+body.temporaryPassword)}toast(status==='APPROVED'?'درخواست تأیید شد':'درخواست رد شد');loadRegistrationRequests()}catch(err){toast(err.message||'خطا در انجام عملیات')}}
 document.getElementById('refreshRegistrations')?.addEventListener('click',loadRegistrationRequests);
 const previousShowPageRegistrations=showPage;showPage=function(id){previousShowPageRegistrations(id);if(id==='registrations')loadRegistrationRequests()};
-</script></script></body></html>
+</script></body></html>
 
