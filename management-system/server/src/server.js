@@ -116,11 +116,22 @@ app.patch('/api/registration-requests/:id/decision',requireAuth,requireRole('ADM
   const email=request.email.toLowerCase();
   const already=await prisma.user.findUnique({where:{email}});
   if(already)return fail(res,'برای این ایمیل حساب کاربری وجود دارد.',409);
-  const courseId=p.data.courseId||request.courseId;
+  const requestedCourseId=p.data.courseId||request.courseId;
+  const requestedCourseTitle=p.data.courseTitle||request.courseTitle;
   const student=await prisma.$transaction(async tx=>{
+    let resolvedCourseId=null;
+    let resolvedCourseTitle=requestedCourseTitle||null;
+    if(requestedCourseId){
+      const byId=await tx.course.findUnique({where:{id:requestedCourseId},select:{id:true,title:true}});
+      if(byId){resolvedCourseId=byId.id;resolvedCourseTitle=resolvedCourseTitle||byId.title}
+    }
+    if(!resolvedCourseId&&requestedCourseTitle){
+      const byTitle=await tx.course.findFirst({where:{title:requestedCourseTitle},select:{id:true,title:true}});
+      if(byTitle){resolvedCourseId=byTitle.id;resolvedCourseTitle=byTitle.title}
+    }
     const created=await tx.user.create({data:{fullName:request.fullName,email,phone:request.phone,passwordHash,role:'STUDENT'}});
-    if(courseId)await tx.enrollment.create({data:{userId:created.id,courseId}});
-    await tx.registrationRequest.update({where:{id:request.id},data:{status:'APPROVED',reviewedAt:new Date(),reviewerId:req.user.id,courseId,courseTitle:p.data.courseTitle||request.courseTitle}});
+    if(resolvedCourseId)await tx.enrollment.create({data:{userId:created.id,courseId:resolvedCourseId}});
+    await tx.registrationRequest.update({where:{id:request.id},data:{status:'APPROVED',reviewedAt:new Date(),reviewerId:req.user.id,courseId:resolvedCourseId,courseTitle:resolvedCourseTitle}});
     return created;
   });
   await audit(req.user.id,'REGISTRATION_APPROVE',request.id,{studentId:student.id});
