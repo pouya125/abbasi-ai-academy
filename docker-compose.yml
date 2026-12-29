@@ -47,3 +47,5 @@ volumes:
   academy_db:
 
 # Docker smoke test enabled
+
+# Smoke validation uses .env.example
