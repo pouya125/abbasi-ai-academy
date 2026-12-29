@@ -69,3 +69,5 @@ Open http://localhost:3000. The API health endpoint is http://localhost:8080/api
 The frontend image uses Nginx and proxies `/api/*` to the internal `api:8080` service. Local frontend code automatically uses same-origin API URLs; GitHub Pages keeps using the hosted Render API.
 
 <!-- Docker bundle workflow enabled -->
+
+<!-- Docker smoke test workflow enabled -->
