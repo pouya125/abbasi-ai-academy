@@ -152,6 +152,22 @@ app.post('/api/students',requireAuth,requireRole('ADMIN'),asyncRoute(async(req,r
   await audit(req.user.id,'STUDENT_CREATE',student.id,null);
   res.status(201).json({student:safeUser(student)});
 }));
+app.patch('/api/students/:id',requireAuth,requireRole('ADMIN'),asyncRoute(async(req,res)=>{
+  const p=z.object({fullName:z.string().trim().min(2).max(120),email:z.string().email(),phone:z.string().max(30).optional(),password:z.string().min(10).max(200).optional(),courseId:z.string().optional()}).safeParse(req.body);
+  if(!p.success)return fail(res,'اطلاعات هنرجو معتبر نیست.');
+  const current=await prisma.user.findFirst({where:{id:req.params.id,role:'STUDENT',deletedAt:null}});
+  if(!current)return fail(res,'هنرجو پیدا نشد.',404);
+  const data={fullName:p.data.fullName,email:p.data.email.toLowerCase(),phone:p.data.phone};
+  if(p.data.password)data.passwordHash=await bcrypt.hash(p.data.password,12);
+  const student=await prisma.$transaction(async tx=>{
+    const updated=await tx.user.update({where:{id:current.id},data});
+    if(p.data.courseId)await tx.enrollment.upsert({where:{userId_courseId:{userId:updated.id,courseId:p.data.courseId}},create:{userId:updated.id,courseId:p.data.courseId},update:{}});
+    return updated;
+  });
+  await audit(req.user.id,'STUDENT_UPDATE',student.id,null);
+  res.json({student:safeUser(student)});
+}));
+
 app.delete('/api/students/:id',requireAuth,requireRole('ADMIN'),asyncRoute(async(req,res)=>{
   const student=await prisma.user.findFirst({where:{id:req.params.id,role:'STUDENT',deletedAt:null}});
   if(!student)return fail(res,'هنرجوی فعال در فهرست پیدا نشد.',404);
