@@ -5,6 +5,7 @@ on:
     branches: [main]
     paths:
       - "index.html"
+      - "assets/**"
       - "management-system/**"
       - ".github/workflows/pages.yml"
   workflow_dispatch:
@@ -33,6 +34,7 @@ jobs:
         run: |
           mkdir -p _site/management-system
           cp index.html _site/index.html
+          cp -R assets _site/assets
           cp -R management-system/. _site/management-system/
           rm -rf _site/management-system/server
       - name: Upload site artifact
