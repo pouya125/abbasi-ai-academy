@@ -15,7 +15,7 @@ jobs:
     steps:
       - uses: actions/checkout@v4
       - name: Validate Compose
-        run: docker compose config
+        run: docker compose --env-file .env.example config
       - name: Build API image
         run: docker build -f management-system/server/Dockerfile -t abbasi-ai-api:test ./management-system/server
       - name: Build frontend image
