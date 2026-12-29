@@ -67,3 +67,5 @@ docker compose up -d --build
 Open http://localhost:3000. The API health endpoint is http://localhost:8080/api/health. PostgreSQL data is stored in the named `academy_db` volume. The API container runs Prisma schema synchronization before starting the server. Never commit `.env` or real credentials.
 
 The frontend image uses Nginx and proxies `/api/*` to the internal `api:8080` service. Local frontend code automatically uses same-origin API URLs; GitHub Pages keeps using the hosted Render API.
+
+<!-- Docker bundle workflow enabled -->
