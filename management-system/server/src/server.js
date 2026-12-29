@@ -84,6 +84,49 @@ app.post('/api/auth/change-password',requireAuth,asyncRoute(async(req,res)=>{
 }));
 
 
+app.post('/api/registration-requests',asyncRoute(async(req,res)=>{
+  const p=z.object({fullName:z.string().trim().min(2).max(120),email:z.string().email(),phone:z.string().max(30).optional(),courseId:z.string().max(120).optional(),courseTitle:z.string().max(160).optional(),note:z.string().max(1000).optional()}).safeParse(req.body);
+  if(!p.success)return fail(res,'اطلاعات ثبت‌نام معتبر نیست.');
+  const existing=await prisma.registrationRequest.findFirst({where:{email:p.data.email.toLowerCase(),status:'PENDING'}});
+  if(existing)return res.status(409).json({error:'یک درخواست در انتظار بررسی برای این ایمیل وجود دارد.'});
+  const request=await prisma.registrationRequest.create({data:{...p.data,email:p.data.email.toLowerCase()}});
+  res.status(201).json({request:{id:request.id,status:request.status,createdAt:request.createdAt}});
+}));
+
+app.get('/api/registration-requests',requireAuth,requireRole('ADMIN'),asyncRoute(async(req,res)=>{
+  const status=String(req.query.status||'PENDING');
+  const where=['PENDING','APPROVED','REJECTED'].includes(status)?{status}:{};
+  const requests=await prisma.registrationRequest.findMany({where,orderBy:{createdAt:'desc'}});
+  res.json({requests});
+}));
+
+app.patch('/api/registration-requests/:id/decision',requireAuth,requireRole('ADMIN'),asyncRoute(async(req,res)=>{
+  const p=z.object({decision:z.enum(['APPROVED','REJECTED']),courseId:z.string().optional(),courseTitle:z.string().optional()}).safeParse(req.body);
+  if(!p.success)return fail(res,'تصمیم ثبت‌نام معتبر نیست.');
+  const request=await prisma.registrationRequest.findUnique({where:{id:req.params.id}});
+  if(!request)return fail(res,'درخواست ثبت‌نام پیدا نشد.',404);
+  if(request.status!=='PENDING')return fail(res,'این درخواست قبلاً بررسی شده است.',409);
+  if(p.data.decision==='REJECTED'){
+    const updated=await prisma.registrationRequest.update({where:{id:request.id},data:{status:'REJECTED',reviewedAt:new Date(),reviewerId:req.user.id}});
+    await audit(req.user.id,'REGISTRATION_REJECT',updated.id,null);
+    return res.json({request:updated});
+  }
+  const tempPassword=crypto.randomBytes(9).toString('base64url');
+  const passwordHash=await bcrypt.hash(tempPassword,12);
+  const email=request.email.toLowerCase();
+  const already=await prisma.user.findUnique({where:{email}});
+  if(already)return fail(res,'برای این ایمیل حساب کاربری وجود دارد.',409);
+  const courseId=p.data.courseId||request.courseId;
+  const student=await prisma.$transaction(async tx=>{
+    const created=await tx.user.create({data:{fullName:request.fullName,email,phone:request.phone,passwordHash,role:'STUDENT'}});
+    if(courseId)await tx.enrollment.create({data:{userId:created.id,courseId}});
+    await tx.registrationRequest.update({where:{id:request.id},data:{status:'APPROVED',reviewedAt:new Date(),reviewerId:req.user.id,courseId,courseTitle:p.data.courseTitle||request.courseTitle}});
+    return created;
+  });
+  await audit(req.user.id,'REGISTRATION_APPROVE',request.id,{studentId:student.id});
+  res.json({request:{id:request.id,status:'APPROVED'},student:safeUser(student),temporaryPassword:tempPassword});
+}));
+
 app.get('/api/students',requireAuth,requireRole('ADMIN'),asyncRoute(async(req,res)=>{
   const includeDeleted=req.query.includeDeleted==='true';
   const rows=await prisma.user.findMany({where:{role:'STUDENT',deletedAt:includeDeleted?{not:null}:null},orderBy:{createdAt:'desc'},select:{id:true,fullName:true,email:true,phone:true,active:true,deletedAt:true,createdAt:true,enrollments:{include:{course:{select:{id:true,title:true,fee:true}}}}}});
