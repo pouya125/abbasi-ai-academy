@@ -32,7 +32,7 @@ function openCertificate(serial){const c=adminCertificates.find(x=>x.serial===se
 function revokeCertificate(serial){const c=adminCertificates.find(x=>x.serial===serial);if(!c||!confirm('این گواهینامه باطل شود؟'))return;c.active=false;localStorage.setItem(CERT_KEY,JSON.stringify(adminCertificates));renderCertificates();toast('گواهینامه باطل شد')}
 document.getElementById('certificateForm').addEventListener('submit',e=>{e.preventDefault();const student=document.getElementById('certStudent').value.trim(),course=document.getElementById('certCourse').value.trim(),duration=document.getElementById('certDuration').value.trim();if(!student||!course)return;const serial='AIA-1404-'+Math.random().toString(16).slice(2,12).toUpperCase(),issued=new Date().toLocaleDateString('fa-IR');adminCertificates.unshift({serial,student,course,duration,issued,active:true});localStorage.setItem(CERT_KEY,JSON.stringify(adminCertificates));renderCertificates();e.target.reset();document.getElementById('certDuration').value='۴۰ ساعت';toast('گواهینامه صادر شد');openCertificate(serial)});
 const oldShowPageCertificate=showPage;showPage=function(id){oldShowPageCertificate(id);if(id==='certificates')renderCertificates()};renderCertificates();
-<script>
+</script><script>
 const REG_API_BASE='https://abbasi-ai-academy-api.onrender.com';
 let registrationRequests=[];
 function registrationEscape(v){return String(v??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]))}
