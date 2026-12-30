@@ -237,3 +237,22 @@ model RegistrationRequest {
   updatedAt    DateTime           @updatedAt
   @@index([status, createdAt])
 }
+
+
+enum EventRegistrationStatus { PENDING APPROVED REJECTED }
+model EventRegistration {
+  id          String @id @default(cuid())
+  eventId     String
+  eventTitle  String
+  eventType   String
+  fullName    String
+  phone       String
+  email       String
+  status      EventRegistrationStatus @default(PENDING)
+  reviewedAt  DateTime?
+  reviewerId  String?
+  createdAt   DateTime @default(now())
+  updatedAt   DateTime @updatedAt
+  @@index([eventId, status, createdAt])
+  @@index([email, createdAt])
+}
