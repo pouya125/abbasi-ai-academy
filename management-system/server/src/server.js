@@ -485,7 +485,7 @@ app.post('/api/event-registrations',asyncRoute(async(req,res)=>{
 app.get('/api/event-registrations',requireAuth,requireRole('ADMIN'),asyncRoute(async(req,res)=>{
   const eventId=String(req.query.eventId||'');
   const eventTitle=String(req.query.eventTitle||'');
-  const where=eventId&&eventTitle?{OR:[{eventId},{eventTitle}]}:eventId?{eventId}:eventTitle?{eventTitle}:{};
+  const where=eventId&&eventTitle?{OR:[{eventId},{eventTitle},{eventTitle:{contains:eventTitle,mode:'insensitive'}}]}:eventId?{eventId}:eventTitle?{eventTitle:{contains:eventTitle,mode:'insensitive'}}:{};
   const rows=await prisma.eventRegistration.findMany({where,orderBy:{createdAt:'desc'}});
   res.json({registrations:rows});
 }));
