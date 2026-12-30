@@ -239,7 +239,11 @@ model RegistrationRequest {
 }
 
 
-enum EventRegistrationStatus { PENDING APPROVED REJECTED }
+enum EventRegistrationStatus {
+  PENDING
+  APPROVED
+  REJECTED
+}
 model EventRegistration {
   id          String @id @default(cuid())
   eventId     String
