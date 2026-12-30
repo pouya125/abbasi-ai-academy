@@ -476,6 +476,30 @@ app.get('/api/dashboard',requireAuth,requireRole('ADMIN'),asyncRoute(async(req,r
   ]);
   res.json({students,courses,classes,pendingPayments});
 }));
+app.post('/api/event-registrations',asyncRoute(async(req,res)=>{
+  const p=z.object({eventId:z.string().min(1).max(160),eventTitle:z.string().trim().min(2).max(200),eventType:z.string().trim().min(2).max(40),fullName:z.string().trim().min(2).max(120),phone:z.string().trim().min(5).max(30),email:z.string().email()}).safeParse(req.body);
+  if(!p.success)return fail(res,'اطلاعات ثبت‌نام رویداد معتبر نیست.');
+  const item=await prisma.eventRegistration.create({data:{...p.data,email:p.data.email.toLowerCase()}});
+  res.status(201).json({registration:item});
+}));
+app.get('/api/event-registrations',requireAuth,requireRole('ADMIN'),asyncRoute(async(req,res)=>{
+  const eventId=String(req.query.eventId||'');
+  const rows=await prisma.eventRegistration.findMany({where:eventId?{eventId}:{} ,orderBy:{createdAt:'desc'}});
+  res.json({registrations:rows});
+}));
+app.patch('/api/event-registrations/:id/status',requireAuth,requireRole('ADMIN'),asyncRoute(async(req,res)=>{
+  const p=z.object({status:z.enum(['PENDING','APPROVED','REJECTED'])}).safeParse(req.body);
+  if(!p.success)return fail(res,'وضعیت ثبت‌نام رویداد معتبر نیست.');
+  const item=await prisma.eventRegistration.update({where:{id:req.params.id},data:{status:p.data.status,reviewedAt:p.data.status==='PENDING'?null:new Date(),reviewerId:req.user.id}});
+  await audit(req.user.id,'EVENT_REGISTRATION_STATUS',item.id,{status:item.status});
+  res.json({registration:item});
+}));
+app.delete('/api/event-registrations/:id',requireAuth,requireRole('ADMIN'),asyncRoute(async(req,res)=>{
+  await prisma.eventRegistration.delete({where:{id:req.params.id}});
+  await audit(req.user.id,'EVENT_REGISTRATION_DELETE',req.params.id,null);
+  res.json({ok:true});
+}));
+
 app.use((err,req,res,next)=>{if(err.code==='P2002')return fail(res,'این مقدار قبلاً ثبت شده است.',409);if(err.code==='P2025')return fail(res,'رکورد موردنظر پیدا نشد.',404);console.error(err);res.status(500).json({error:'خطای داخلی سرور.'});});
 async function bootstrap() {
   const email = (process.env.ADMIN_EMAIL || '').trim().toLowerCase();
