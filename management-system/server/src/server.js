@@ -484,7 +484,9 @@ app.post('/api/event-registrations',asyncRoute(async(req,res)=>{
 }));
 app.get('/api/event-registrations',requireAuth,requireRole('ADMIN'),asyncRoute(async(req,res)=>{
   const eventId=String(req.query.eventId||'');
-  const rows=await prisma.eventRegistration.findMany({where:eventId?{eventId}:{} ,orderBy:{createdAt:'desc'}});
+  const eventTitle=String(req.query.eventTitle||'');
+  const where=eventId&&eventTitle?{OR:[{eventId},{eventTitle}]}:eventId?{eventId}:eventTitle?{eventTitle}:{};
+  const rows=await prisma.eventRegistration.findMany({where,orderBy:{createdAt:'desc'}});
   res.json({registrations:rows});
 }));
 app.patch('/api/event-registrations/:id/status',requireAuth,requireRole('ADMIN'),asyncRoute(async(req,res)=>{
